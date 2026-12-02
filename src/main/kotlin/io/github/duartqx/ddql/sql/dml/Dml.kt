@@ -5,6 +5,8 @@ import io.github.duartqx.ddql.interfaces.Statement
 
 public class Dml {
   public fun insert(): Insert = Insert()
+
+  public fun update(target: Any): Update = Update(target)
 }
 
 public class Insert : Statement {
@@ -51,6 +53,44 @@ public class Insert : Statement {
           add(columns.joinToString(", ", prefix = "(", postfix = ")") { Expr(it) })
           add(from?.toStatementString() ?: values.toStatementString())
           if (onConflict != null) add(onConflict)
+          if (returns.isNotEmpty()) add(returns.joinToString(", ", prefix = "returning "))
+        }
+        .joinToString(" ")
+  }
+}
+
+public class Update(target: Any) : Statement {
+  private val table = Expr(target)
+  private val sets = mutableListOf<Pair<Expr, Expr>>()
+  private var from: Expr? = null
+  private var where: Expr? = null
+  private val returns: MutableList<Expr> = mutableListOf()
+
+  public fun set(column: Any, value: Any): Update = apply {
+    sets.add(Expr(column) to Expr(value))
+  }
+
+  public fun from(source: Any): Update = apply {
+    from = Expr(source)
+  }
+
+  public fun where(expr: Any): Update = apply {
+    where = Expr(expr)
+  }
+
+  public fun returning(vararg columns: Any): Update = apply {
+    returns.addAll(columns.map { Expr(it) })
+  }
+
+  override fun toStatementString(): String {
+    check(table.isNotEmpty()) { "You need to provide what table the update will target" }
+    check(sets.isNotEmpty()) { "You need to provide at least one set" }
+
+    return buildList {
+          add("update $table")
+          add(sets.joinToString(", ", prefix = "set ") { "${it.first} = ${it.second}" })
+          if (from != null) add("from $from")
+          if (where != null) add("where $where")
           if (returns.isNotEmpty()) add(returns.joinToString(", ", prefix = "returning "))
         }
         .joinToString(" ")
