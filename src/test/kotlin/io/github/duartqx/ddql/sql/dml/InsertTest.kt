@@ -1,6 +1,7 @@
 package io.github.duartqx.ddql.sql.dml
 
 import io.github.duartqx.ddql.expr.Eq.eq
+import io.github.duartqx.ddql.expr.Expr
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.insert
 import io.github.duartqx.ddql.select
@@ -14,6 +15,18 @@ class InsertTest {
         insert {
           into("users")
           columns("first_name, last_name")
+          values(":first_name", ":last_name")
+        },
+    )
+  }
+
+  @Test
+  fun `insert with expr table and columns`() {
+    assertStatementEquals(
+        "insert into users (first_name, last_name) values (:first_name, :last_name)",
+        insert {
+          into(Expr("users"))
+          columns(Expr("first_name"), Expr("last_name"))
           values(":first_name", ":last_name")
         },
     )

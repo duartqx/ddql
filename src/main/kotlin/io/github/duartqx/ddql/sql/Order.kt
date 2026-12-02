@@ -21,7 +21,7 @@ public sealed class Order(public val target: Any) : OrderStatement, Statement
 public class Asc(target: Any) : Order(Expr(target)) {
 
   /** Returns the SQL expression with ascending ordering. */
-  override fun toString(): String = Expr("$target asc").expr
+  override fun toString(): String = Expr("$target asc").toString()
 
   /** Returns the ordering expression. */
   override fun toOrderString(): String = toString()
@@ -38,7 +38,7 @@ public class Asc(target: Any) : Order(Expr(target)) {
 public class Desc(target: Any) : Order(Expr(target)) {
 
   /** Returns the SQL expression with descending ordering. */
-  override fun toString(): String = Expr("$target desc").expr
+  override fun toString(): String = Expr("$target desc").toString()
 
   /** Returns the ordering expression. */
   override fun toOrderString(): String = toString()
