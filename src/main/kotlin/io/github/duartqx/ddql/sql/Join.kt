@@ -20,7 +20,7 @@ public sealed class Join(public val target: Any) : JoinStatement {
    * @param expr The expression used to match rows between tables.
    * @return This join instance.
    */
-  public infix fun on(expr: Expr): Join = apply { on = expr }
+  public infix fun on(expr: Any): Join = apply { on = Expr(expr) }
 }
 
 /**

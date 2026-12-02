@@ -12,7 +12,7 @@ import io.github.duartqx.ddql.interfaces.Statement
  */
 public class Case : Statement {
   private val whenStatements = mutableListOf<When>()
-  private var elseStatement = ""
+  private var elseStatement: Expr? = null
 
   /**
    * Adds a WHEN branch to the CASE expression.
@@ -28,7 +28,7 @@ public class Case : Statement {
    * @param expr The expression returned when none of the WHEN conditions match.
    * @return This CASE expression.
    */
-  public infix fun `else`(expr: Any): Case = apply { elseStatement = Expr(expr).expr }
+  public infix fun `else`(expr: Any): Case = apply { elseStatement = Expr(expr) }
 
   /**
    * Builds and returns the complete SQL CASE expression.
@@ -42,7 +42,7 @@ public class Case : Statement {
     return buildList {
           add("case")
           add(whenStatements.joinToString(" ", transform = When::toStatementString))
-          if (elseStatement.isNotEmpty()) add("else $elseStatement")
+          if (elseStatement != null) add("else $elseStatement")
           add("end")
         }
         .joinToString(" ")

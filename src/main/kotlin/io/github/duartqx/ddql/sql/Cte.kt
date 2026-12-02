@@ -1,8 +1,9 @@
 package io.github.duartqx.ddql.sql
 
+import io.github.duartqx.ddql.expr.Expr
 import io.github.duartqx.ddql.interfaces.Statement
 
-public typealias CteStatement = Pair<String, Statement>
+public typealias CteStatement = Pair<Any, Statement>
 
 public typealias CteStatements = List<CteStatement>
 
@@ -26,7 +27,7 @@ public open class Cte(
     add(prefix)
     add(
         ctes.joinToString(", ") { (alias, stmt) ->
-          "$alias as (${stmt.toStatementString()})"
+          "${Expr(alias)} as (${stmt.toStatementString()})"
         }
     )
     add(primary.toStatementString())

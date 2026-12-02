@@ -8,18 +8,18 @@ public class Dml {
 }
 
 public class Insert : Statement {
-  private var table = ""
-  private var columns = listOf<String>()
+  private var table: Expr? = null
+  private var columns = listOf<Any>()
   private val values = Values()
   private var from: Statement? = null
   private var onConflict: OnConflict? = null
   private val returns: MutableList<Expr> = mutableListOf()
 
-  public fun into(dest: String): Insert = apply {
-    table = Expr(dest).expr
+  public fun into(dest: Any): Insert = apply {
+    table = Expr(dest)
   }
 
-  public fun columns(vararg cols: String): Insert = apply {
+  public fun columns(vararg cols: Any): Insert = apply {
     columns = cols.toList()
   }
 
@@ -40,7 +40,7 @@ public class Insert : Statement {
   }
 
   override fun toStatementString(): String {
-    check(table.isNotEmpty()) { "You need to provide into what the insert will go" }
+    check(table != null) { "You need to provide into what the insert will go" }
     check(columns.isNotEmpty()) { "You need to provide at least one column" }
     check(from != null || values.rows.isNotEmpty()) {
       "You need to provide at least values or a source statement"
@@ -48,7 +48,7 @@ public class Insert : Statement {
 
     return buildList {
           add("insert into $table")
-          add(columns.joinToString(", ", prefix = "(", postfix = ")"))
+          add(columns.joinToString(", ", prefix = "(", postfix = ")") { Expr(it) })
           add(from?.toStatementString() ?: values.toStatementString())
           if (onConflict != null) add(onConflict)
           if (returns.isNotEmpty()) add(returns.joinToString(", ", prefix = "returning "))
@@ -75,7 +75,7 @@ public class Values : Statement {
   }
 }
 
-public class OnConflict(vararg columns: String) {
+public class OnConflict(vararg columns: Any) {
   internal val columns = columns.toList()
   internal var action: Do? = null
 
@@ -92,7 +92,9 @@ public class OnConflict(vararg columns: String) {
 
     return buildList {
           add("on conflict")
-          if (columns.isNotEmpty()) add(columns.joinToString(", ", prefix = "(", postfix = ")"))
+          if (columns.isNotEmpty()) {
+            add(columns.joinToString(", ", prefix = "(", postfix = ")") { Expr(it) })
+          }
           add(action)
         }
         .joinToString(" ")
@@ -105,13 +107,13 @@ public sealed class Do {
   }
 
   public class Update : Do() {
-    private val sets = mutableListOf<Pair<String, Expr>>()
+    private val sets = mutableListOf<Pair<Expr, Expr>>()
 
-    public fun set(column: String, value: Any) {
-      sets.add(column to Expr(value))
+    public fun set(column: Any, value: Any) {
+      sets.add(Expr(column) to Expr(value))
     }
 
-    public fun excluded(column: Any): String = "excluded.$column"
+    public fun excluded(column: Any): String = "excluded.${Expr(column)}"
 
     override fun toString(): String {
       check(sets.isNotEmpty()) { "You need to provide what must be set" }

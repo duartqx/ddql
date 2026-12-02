@@ -12,8 +12,8 @@ import io.github.duartqx.ddql.interfaces.Statement
  * ordering.
  */
 public open class Select(vararg columns: Any) : Statement {
-  private var selection = columns.joinToString(", ", transform = { Expr(it).expr }).ifEmpty { "*" }
-  private var table = ""
+  private var selection = columns.joinToString(", ", transform = { Expr(it) }).ifEmpty { "*" }
+  private var table: Expr? = null
   private var whereClause = ""
   private var groupByClause = ""
   private var havingClause = ""
@@ -28,7 +28,7 @@ public open class Select(vararg columns: Any) : Statement {
    * @return This query instance.
    */
   public fun from(source: Any): Select = apply {
-    table = Expr(source).expr
+    table = Expr(source)
   }
 
   /**
@@ -49,8 +49,8 @@ public open class Select(vararg columns: Any) : Statement {
    * @param expr The filtering expression.
    * @return This query instance.
    */
-  public fun where(expr: Expr): Select = apply {
-    whereClause = "where ${expr.expr}"
+  public fun where(expr: Any): Select = apply {
+    whereClause = "where ${Expr(expr)}"
   }
 
   /**
@@ -60,7 +60,7 @@ public open class Select(vararg columns: Any) : Statement {
    * @return This query instance.
    */
   public fun groupBy(expr: Any): Select = apply {
-    groupByClause = "group by ${Expr(expr).expr}"
+    groupByClause = "group by ${Expr(expr)}"
   }
 
   /**
@@ -70,7 +70,7 @@ public open class Select(vararg columns: Any) : Statement {
    * @return This query instance.
    */
   public fun having(expr: Any): Select = apply {
-    havingClause = "having ${Expr(expr).expr}"
+    havingClause = "having ${Expr(expr)}"
   }
 
   /**
@@ -94,7 +94,7 @@ public open class Select(vararg columns: Any) : Statement {
    */
   public override fun toString(): String = buildList {
     add("select $selection")
-    if (table.isNotEmpty()) add("from $table")
+    if (table != null) add("from $table")
     addAll(joins.map(JoinStatement::toJoinString))
     add(whereClause)
     add(groupByClause)
