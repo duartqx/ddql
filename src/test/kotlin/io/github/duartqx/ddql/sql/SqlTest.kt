@@ -226,6 +226,49 @@ class SqlTest {
   }
 
   @Test
+  fun `select full join`() {
+    assertStatementEquals(
+        "select * from users as u full join orders as o on o.user_id = u.id",
+        select {
+          from("users" `as` "u")
+          join(full("orders" `as` "o") on ("o.user_id" eq "u.id"))
+        },
+    )
+  }
+
+  @Test
+  fun `select join using`() {
+    assertStatementEquals(
+        "select * from users join orders using (user_id, tenant_id)",
+        select {
+          from("users")
+          join(inner("orders").using("user_id", "tenant_id"))
+        },
+    )
+  }
+
+  @Test
+  fun `select natural join`() {
+    assertStatementEquals(
+        "select * from users natural join orders",
+        select {
+          from("users")
+          join(natural("orders"))
+        },
+    )
+  }
+
+  @Test
+  fun `select lateral from subquery`() {
+    assertStatementEquals(
+        "select * from lateral (select id from users) as u",
+        select {
+          from(lateral(select("id") { from("users") } `as` "u"))
+        },
+    )
+  }
+
+  @Test
   fun `simple cte select`() {
     assertStatementEquals(
         buildString {
