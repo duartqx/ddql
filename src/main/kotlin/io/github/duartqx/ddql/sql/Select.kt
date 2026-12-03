@@ -23,6 +23,7 @@ public open class Select(vararg columns: Any) : Statement {
 
   private val joins = mutableListOf<JoinStatement>()
   private val orderBys = mutableListOf<OrderStatement>()
+  private val windows = mutableListOf<NamedWindow>()
 
   /**
    * Defines the source table or expression for the query.
@@ -130,6 +131,18 @@ public open class Select(vararg columns: Any) : Statement {
     fetchClause = statement.toStatementString()
   }
 
+  /** Adds a named WINDOW clause to the query. */
+  public fun window(name: String, builder: Window.() -> Unit): Select = apply {
+    require(name.isNotBlank()) { "window requires a name" }
+
+    windows.add(NamedWindow(name, Window().apply(builder)))
+  }
+
+  /** Adds a named WINDOW definition to the query. */
+  public fun window(statement: NamedWindow): Select = apply {
+    windows.add(statement)
+  }
+
   /**
    * Builds and returns the complete SQL query.
    *
@@ -144,6 +157,9 @@ public open class Select(vararg columns: Any) : Statement {
     add(whereClause)
     add(groupByClause)
     add(havingClause)
+    if (windows.isNotEmpty()) {
+      add("window " + windows.joinToString(", ", transform = NamedWindow::toDefinitionString))
+    }
 
     if (orderBys.isNotEmpty()) add(orderBys.toStatementString())
     add(limitClause)
