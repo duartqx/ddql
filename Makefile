@@ -11,3 +11,6 @@ build:
 
 localpub:
 	@./gradlew publishToMavenLocal -Pversion=$(VERSION) -Dmaven.repo.local=/tmp/m2
+
+centralpub:
+	@./gradlew publishAggregationToCentralPortal -Pversion=$(VERSION)
