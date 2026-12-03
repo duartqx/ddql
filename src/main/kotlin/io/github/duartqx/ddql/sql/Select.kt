@@ -33,7 +33,7 @@ public open class Select(vararg columns: Any) : Statement {
    * @return This query instance.
    */
   public fun from(source: Any): Select = apply {
-    table = Expr(source)
+    table = Expr(renderTarget(source))
   }
 
   /**
