@@ -8,7 +8,9 @@ import io.github.duartqx.ddql.expr.Neq.neq
 import io.github.duartqx.ddql.expr.distinct
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.sql.Over.over
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 
 class SqlTest {
   @Test
@@ -285,6 +287,144 @@ class SqlTest {
     assertStatementEquals(
         "select count(*) filter (where status = :status) from users",
         select("count(*)" filter eq("status")) { from("users") },
+    )
+  }
+
+  @Test
+  fun `select aggregate functions`() {
+    assertStatementEquals(
+        "select count(*), count(id), sum(amount), avg(amount), min(amount), max(amount) from events",
+        select(
+            count(),
+            count("id"),
+            sum("amount"),
+            avg("amount"),
+            min("amount"),
+            max("amount"),
+        ) {
+          from("events")
+        },
+    )
+  }
+
+  @Test
+  fun `select ranking window functions`() {
+    assertStatementEquals(
+        buildString {
+          append("select row_number() over (), rank() over (), dense_rank() over (), ")
+          append("percent_rank() over (), cume_dist() over (), ntile(4) over () from events")
+        },
+        select(
+            rowNumber() over {},
+            rank() over {},
+            denseRank() over {},
+            percentRank() over {},
+            cumeDist() over {},
+            ntile(4) over {},
+        ) {
+          from("events")
+        },
+    )
+  }
+
+  @Test
+  fun `select value window functions`() {
+    assertStatementEquals(
+        buildString {
+          append("select lag(amount, 1, 0) over (), lead(amount, 1) over (), ")
+          append("first_value(amount) over (), last_value(amount) over (), ")
+          append("nth_value(amount, 2) over () from events")
+        },
+        select(
+            lag("amount", 1, 0) over {},
+            lead("amount", 1) over {},
+            firstValue("amount") over {},
+            lastValue("amount") over {},
+            nthValue("amount", 2) over {},
+        ) {
+          from("events")
+        },
+    )
+  }
+
+  @Test
+  fun `window offset default requires offset`() {
+    assertFailsWith<IllegalArgumentException> { lag("amount", default = 0) }
+    assertFailsWith<IllegalArgumentException> { lead("amount", default = 0) }
+  }
+
+  @Test
+  fun `select window function with empty over`() {
+    assertStatementEquals(
+        "select row_number() over () from users",
+        select(rowNumber() over {}) { from("users") },
+    )
+  }
+
+  @Test
+  fun `select window function with specification`() {
+    val specification = window { partitionBy("department") }
+
+    assertStatementEquals(
+        "select rank() over (partition by department) from employees",
+        select(rank() over specification) { from("employees") },
+    )
+  }
+
+  @Test
+  fun `select window function with partition and order`() {
+    assertStatementEquals(
+        "select rank() over (partition by department order by salary desc) from employees",
+        select(
+            rank() over
+                {
+                  partitionBy("department")
+                  orderBy { desc("salary") }
+                }
+        ) {
+          from("employees")
+        },
+    )
+  }
+
+  @Test
+  fun `select window function with frame`() {
+    assertStatementEquals(
+        buildString {
+          append("select sum(amount) over (")
+          append("partition by user_id order by created_at asc ")
+          append("rows between unbounded preceding and current row) from events")
+        },
+        select(
+            sum("amount") over
+                {
+                  partitionBy("user_id")
+                  orderBy { asc("created_at") }
+                  rows { between(unboundedPreceding()) and currentRow() }
+                },
+        ) {
+          from("events")
+        },
+    )
+  }
+
+  @Test
+  fun `select named window`() {
+    val ranked =
+        window("ranked") {
+          partitionBy("department")
+          orderBy { desc("salary") }
+        }
+
+    assertStatementEquals(
+        buildString {
+          append("select name, rank() over ranked from employees ")
+          append("window ranked as (partition by department order by salary desc)")
+        },
+        select("name", rank() over ranked) {
+          from("employees")
+          window(ranked)
+        },
     )
   }
 
