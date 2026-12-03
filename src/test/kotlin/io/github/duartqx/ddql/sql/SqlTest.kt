@@ -799,4 +799,50 @@ class SqlTest {
         select(!exists(select(1) { from("users") })),
     )
   }
+
+  @Test
+  fun `select union`() {
+    assertStatementEquals(
+        "(select id from users) union (select id from admins)",
+        select("id") { from("users") } union select("id") { from("admins") },
+    )
+  }
+
+  @Test
+  fun `select union all`() {
+    assertStatementEquals(
+        "(select id from users) union all (select id from admins)",
+        select("id") { from("users") } unionAll select("id") { from("admins") },
+    )
+  }
+
+  @Test
+  fun `select union with order by and limit`() {
+    assertStatementEquals(
+        "(select id from users) union (select id from admins) order by id asc limit 10",
+        (select("id") { from("users") } union select("id") { from("admins") })
+            .orderBy { asc("id") }
+            .limit(10),
+    )
+  }
+
+  @Test
+  fun `select union all with offset`() {
+    assertStatementEquals(
+        "(select id from users) union all (select id from admins) limit 10 offset 5",
+        (select("id") { from("users") } unionAll select("id") { from("admins") })
+            .limit(10)
+            .offset(5),
+    )
+  }
+
+  @Test
+  fun `select union of three branches`() {
+    assertStatementEquals(
+        "((select id from users) union (select id from admins)) union all (select id from guests)",
+        select("id") { from("users") } union
+            select("id") { from("admins") } unionAll
+            select("id") { from("guests") },
+    )
+  }
 }
