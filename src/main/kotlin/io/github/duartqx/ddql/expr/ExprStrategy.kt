@@ -6,6 +6,12 @@ import io.github.duartqx.ddql.interfaces.Statement
 public interface ExprStrategy {
   /** Returns the SQL for the given value. */
   public fun resolve(value: Any?): String
+
+  /**
+   * Returns the named parameter for a value that stands for a bound parameter, or `null` when the
+   * value is not a bound parameter.
+   */
+  public fun resolveParameter(value: Any?): String? = null
 }
 
 /** Resolves strings, statements, aliases, and any other value through `toString`. */

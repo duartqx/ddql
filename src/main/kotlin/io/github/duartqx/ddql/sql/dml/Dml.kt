@@ -1,5 +1,6 @@
 package io.github.duartqx.ddql.sql.dml
 
+import io.github.duartqx.ddql.DdqlConfig
 import io.github.duartqx.ddql.expr.Expr
 import io.github.duartqx.ddql.interfaces.Statement
 
@@ -163,7 +164,13 @@ public class Values : Statement {
   internal val rows = mutableListOf<List<Expr>>()
 
   public fun add(vararg values: Any): Values = apply {
-    rows.add(values.map { Expr(it) })
+    rows.add(values.map(::value))
+  }
+
+  private fun value(source: Any): Expr {
+    val parameter = DdqlConfig.strategy.resolveParameter(source)
+
+    return if (parameter == null) Expr(source) else Expr(parameter)
   }
 
   override fun toStatementString(): String {

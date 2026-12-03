@@ -121,6 +121,41 @@ DDQL writes named placeholders such as `:id`. Helpers such as `eq("id")` add the
 
 Expressions reject SQL comments, semicolons, and raw single-quoted literals. DDQL throws `IllegalArgumentException` when it finds one of these forms. Use named placeholders for values.
 
+## Hibernate
+
+The optional `ddql-hibernate` module resolves entity classes to table names and Kotlin property references to column names.
+
+```kotlin
+dependencies {
+    implementation("io.github.duartqx:ddql-hibernate:<version>")
+}
+```
+
+```kotlin
+import io.github.duartqx.ddql.DdqlConfig
+import io.github.duartqx.ddql.hibernate.HibernateExprStrategy
+import io.github.duartqx.ddql.hibernate.eq
+
+DdqlConfig.strategy = HibernateExprStrategy()
+
+val query = stmt {
+    select(User::id) {
+        from(User::class)
+        where(User::fullName eq ":name")
+    }
+}
+
+val insert = stmt {
+    insert {
+        into(User::class)
+        columns(User::createdAt, User::fullName)
+        values(User::createdAt, User::fullName)
+    }
+}
+```
+
+The strategy reads `@Table(name)` and `@Column(name)` when present. Otherwise it converts the class name to a pluralized snake_case table name and the property name to a snake_case column name. A property in a `values` call becomes its named parameter, such as `:created_at`. Pass a `TableNamingStrategy` or `ColumnNamingStrategy` to the constructor to change the conversion. `DdqlConfig.strategy` is global and belongs to startup.
+
 ## Development
 
 ```bash
