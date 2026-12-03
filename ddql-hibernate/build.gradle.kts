@@ -2,12 +2,13 @@ plugins {
     kotlin("jvm")
     `java-library`
     `maven-publish`
+    signing
 
     id("com.diffplug.spotless")
 }
 
 group = "io.github.duartqx"
-version = providers.gradleProperty("version").orElse("SNAPSHOT")
+version = providers.gradleProperty("version").getOrElse("SNAPSHOT")
 
 repositories {
     mavenCentral()
@@ -50,14 +51,44 @@ publishing {
             from(components["java"])
 
             pom {
+                name.set("ddql-hibernate")
+                description.set("Hibernate table and column resolution for DDQL")
+                url.set("https://github.com/duartqx/ddql")
+
                 licenses {
                     license {
                         name.set("MIT License")
                         url.set("https://opensource.org/licenses/MIT")
                     }
                 }
+
+                developers {
+                    developer {
+                        id.set("duartqx")
+                        name.set("duartqx")
+                        email.set("duartqx@users.noreply.github.com")
+                        url.set("https://github.com/duartqx")
+                    }
+                }
+
+                scm {
+                    connection.set("scm:git:https://github.com/duartqx/ddql.git")
+                    developerConnection.set("scm:git:ssh://git@github.com/duartqx/ddql.git")
+                    url.set("https://github.com/duartqx/ddql")
+                }
             }
         }
+    }
+}
+
+signing {
+    val signingKey =
+        providers.environmentVariable("GPG_SIGNING_KEY").orNull?.takeIf(String::isNotBlank)
+    val signingPassword = providers.environmentVariable("GPG_SIGNING_PASSWORD").orNull
+
+    if (signingKey != null) {
+        useInMemoryPgpKeys(signingKey, signingPassword)
+        sign(publishing.publications)
     }
 }
 
