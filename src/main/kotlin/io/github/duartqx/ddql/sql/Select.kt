@@ -20,6 +20,7 @@ public open class Select(vararg columns: Any) : Statement {
   private var limitClause = ""
   private var offsetClause = ""
   private var fetchClause = ""
+  private var lockClause = ""
 
   private val joins = mutableListOf<JoinStatement>()
   private val orderBys = mutableListOf<OrderStatement>()
@@ -131,6 +132,16 @@ public open class Select(vararg columns: Any) : Statement {
     fetchClause = statement.toStatementString()
   }
 
+  /**
+   * Defines the row locking clause.
+   *
+   * @param statement The row lock definition.
+   * @return This query instance.
+   */
+  public fun lock(statement: Lock): Select = apply {
+    lockClause = statement.toStatementString()
+  }
+
   /** Adds a named WINDOW clause to the query. */
   public fun window(name: String, builder: Window.() -> Unit): Select = apply {
     require(name.isNotBlank()) { "window requires a name" }
@@ -165,6 +176,7 @@ public open class Select(vararg columns: Any) : Statement {
     add(limitClause)
     add(offsetClause)
     add(fetchClause)
+    add(lockClause)
   }
       .filter(String::isNotEmpty)
       .joinToString(" ")

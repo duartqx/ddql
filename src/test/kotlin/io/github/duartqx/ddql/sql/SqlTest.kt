@@ -567,6 +567,58 @@ class SqlTest {
   }
 
   @Test
+  fun `select for update`() {
+    assertStatementEquals(
+        "select * from users where id = :id for update",
+        select {
+          from("users")
+          where("id" eq ":id")
+          lock(forUpdate())
+        },
+    )
+  }
+
+  @Test
+  fun `select for no key update nowait`() {
+    assertStatementEquals(
+        "select * from users for no key update nowait",
+        select {
+          from("users")
+          lock(forNoKeyUpdate().nowait())
+        },
+    )
+  }
+
+  @Test
+  fun `select for share skip locked`() {
+    assertStatementEquals(
+        "select * from users order by id asc limit 1 for share skip locked",
+        select {
+          from("users")
+          orderBy { asc("id") }
+          limit(1)
+          lock(forShare().skipLocked())
+        },
+    )
+  }
+
+  @Test
+  fun `select for key share`() {
+    assertStatementEquals(
+        "select * from users for key share",
+        select {
+          from("users")
+          lock(forKeyShare())
+        },
+    )
+  }
+
+  @Test
+  fun `row lock rejects nowait with skip locked`() {
+    assertFailsWith<IllegalStateException> { forUpdate().nowait().skipLocked() }
+  }
+
+  @Test
   fun `complex query with 3 ctes, inner join, left join and order by`() {
     assertStatementEquals(
         buildString {
