@@ -4,6 +4,7 @@ import io.github.duartqx.ddql.expr.As.`as`
 import io.github.duartqx.ddql.expr.Eq.eq
 import io.github.duartqx.ddql.expr.Gt.gt
 import io.github.duartqx.ddql.expr.Neq.neq
+import io.github.duartqx.ddql.expr.distinct
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.select
 import kotlin.test.Test
@@ -38,6 +39,43 @@ class SqlTest {
         select("id", "name") {
           from("users")
           where(eq("id"))
+        },
+    )
+  }
+
+  @Test
+  fun `select distinct`() {
+    assertStatementEquals(
+        "select distinct name from users",
+        select(distinct("name")) { from("users") },
+    )
+  }
+
+  @Test
+  fun `select distinct on one column`() {
+    assertStatementEquals(
+        "select distinct on (id) id, name from users",
+        select(distinct("id") on "id", "name") { from("users") },
+    )
+  }
+
+  @Test
+  fun `select distinct on columns`() {
+    assertStatementEquals(
+        buildString {
+          append("select distinct on (user_id, created_at) user_id, created_at, status ")
+          append("from events order by user_id asc, created_at desc")
+        },
+        select(
+            distinct("user_id").on("user_id", "created_at"),
+            "created_at",
+            "status",
+        ) {
+          from("events")
+          orderBy {
+            asc("user_id")
+            desc("created_at")
+          }
         },
     )
   }

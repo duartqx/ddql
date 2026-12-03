@@ -188,52 +188,6 @@ public object Null {
   public fun Expr.isNotNull(): Expr = Expr("${Expr(this)} is not null")
 }
 
-/**
- * Provides SQL DISTINCT FROM comparison operators.
- *
- * Unlike regular equality operators, these operators treat NULL as a comparable value, following
- * SQL's NULL-safe comparison semantics.
- */
-public object Distinct {
-  private fun isDistinctFrom(right: Any, left: Any): Expr =
-      Expr("${Expr(left)} is distinct from ${Expr(right)}")
-
-  private fun isNotDistinctFrom(right: Any, left: Any): Expr =
-      Expr("${Expr(left)} is not distinct from ${Expr(right)}")
-
-  /**
-   * Checks whether this expression is distinct from another expression.
-   *
-   * NULL is treated as a comparable value.
-   *
-   * @param left The value or expression to compare against.
-   * @return A `IS DISTINCT FROM` expression.
-   */
-  public infix fun String.isDistinctFrom(left: Any): Expr = isDistinctFrom(this, left)
-
-  /** Checks whether this expression is distinct from another expression. */
-  public infix fun Expr.isDistinctFrom(left: Any): Expr = isDistinctFrom(this, left)
-
-  /**
-   * Checks whether this expression is not distinct from another expression.
-   *
-   * NULL is treated as a comparable value.
-   *
-   * @param left The value or expression to compare against.
-   * @return A `IS NOT DISTINCT FROM` expression.
-   */
-  public infix fun String.isNotDistinctFrom(left: Any): Expr = isNotDistinctFrom(this, left)
-
-  /** Checks whether this expression is not distinct from another expression. */
-  public infix fun Expr.isNotDistinctFrom(left: Any): Expr = isNotDistinctFrom(this, left)
-
-  /** Creates an `IS DISTINCT FROM` comparison using a named parameter. */
-  public fun isDistinctFrom(right: Any): Expr = isDistinctFrom(right, namedParam(right))
-
-  /** Creates an `IS NOT DISTINCT FROM` comparison using a named parameter. */
-  public fun isNotDistinctFrom(right: Any): Expr = isNotDistinctFrom(right, namedParam(right))
-}
-
 /** Provides SQL IN comparison operators. */
 public object In {
   private fun `in`(right: Any, left: Any): Expr = Expr("${Expr(right)} in (${Expr(left)})")
@@ -258,7 +212,7 @@ public object In {
   public infix fun Expr.`in`(value: Any): Expr = `in`(this, value)
 }
 
-private fun namedParam(value: Any): String = ":${Expr(value)}"
+internal fun namedParam(value: Any): String = ":${Expr(value)}"
 
 /**
  * Checks whether a SQL expression contains only allowed syntax.
