@@ -53,3 +53,19 @@ public infix fun Statement.union(other: Statement): SetOperation =
 /** Combines two statements with SQL `UNION ALL`. */
 public infix fun Statement.unionAll(other: Statement): SetOperation =
     SetOperation(this, "union all", other)
+
+/** Combines two statements with SQL `INTERSECT`. */
+public infix fun Statement.intersect(other: Statement): SetOperation =
+    SetOperation(this, "intersect", other)
+
+/** Combines two statements with SQL `INTERSECT ALL`. */
+public infix fun Statement.intersectAll(other: Statement): SetOperation =
+    SetOperation(this, "intersect all", other)
+
+/** Combines two statements with SQL `EXCEPT`. */
+public infix fun Statement.except(other: Statement): SetOperation =
+    SetOperation(this, "except", other)
+
+/** Combines two statements with SQL `EXCEPT ALL`. */
+public infix fun Statement.exceptAll(other: Statement): SetOperation =
+    SetOperation(this, "except all", other)
