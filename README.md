@@ -161,5 +161,4 @@ The strategy reads `@Table(name)` and `@Column(name)` when present. Otherwise it
 ```bash
 ./gradlew test
 ./gradlew spotlessCheck
-./gradlew publishToMavenLocal
 ```

@@ -10,4 +10,4 @@ build:
 	@./gradlew build -Pversion=$(VERSION)
 
 localpub:
-	@./gradlew publishToMavenLocal -Pversion=$(VERSION)
+	@./gradlew publishToMavenLocal -Pversion=$(VERSION) -Dmaven.repo.local=/tmp/m2

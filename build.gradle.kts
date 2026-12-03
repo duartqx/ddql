@@ -2,12 +2,13 @@ plugins {
     kotlin("jvm") version "2.4.21"
     `java-library`
     `maven-publish`
+    signing
 
     id("com.diffplug.spotless") version "8.10.3"
 }
 
 group = "io.github.duartqx"
-version = providers.gradleProperty("version").orElse("SNAPSHOT")
+version = providers.gradleProperty("version").getOrElse("SNAPSHOT")
 
 repositories {
     mavenCentral()
@@ -45,14 +46,44 @@ publishing {
             from(components["java"])
 
             pom {
+                name.set("ddql")
+                description.set("Kotlin DSL for building SQL statements with named parameters")
+                url.set("https://github.com/duartqx/ddql")
+
                 licenses {
                     license {
                         name.set("MIT License")
                         url.set("https://opensource.org/licenses/MIT")
                     }
                 }
+
+                developers {
+                    developer {
+                        id.set("duartqx")
+                        name.set("duartqx")
+                        email.set("duartqx@users.noreply.github.com")
+                        url.set("https://github.com/duartqx")
+                    }
+                }
+
+                scm {
+                    connection.set("scm:git:https://github.com/duartqx/ddql.git")
+                    developerConnection.set("scm:git:ssh://git@github.com/duartqx/ddql.git")
+                    url.set("https://github.com/duartqx/ddql")
+                }
             }
         }
+    }
+}
+
+signing {
+    val signingKey =
+        providers.environmentVariable("GPG_SIGNING_KEY").orNull?.takeIf(String::isNotBlank)
+    val signingPassword = providers.environmentVariable("GPG_SIGNING_PASSWORD").orNull
+
+    if (signingKey != null) {
+        useInMemoryPgpKeys(signingKey, signingPassword)
+        sign(publishing.publications)
     }
 }
 
