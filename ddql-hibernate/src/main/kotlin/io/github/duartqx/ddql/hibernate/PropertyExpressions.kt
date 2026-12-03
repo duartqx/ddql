@@ -1,0 +1,56 @@
+package io.github.duartqx.ddql.hibernate
+
+import io.github.duartqx.ddql.expr.Expr
+import io.github.duartqx.ddql.interfaces.Statement
+import kotlin.reflect.KProperty1
+
+/** Creates an alias for a property. */
+public infix fun <T : Any> KProperty1<T, *>.`as`(alias: Any): Pair<Any, Any> = this to alias
+
+/** Creates an alias for a property whose value is a statement. */
+public infix fun <T : Any> KProperty1<T, *>.`as`(statement: Statement): Pair<Any, Statement> =
+    this to statement
+
+/** Compares a property with a value or expression using `=`. */
+public infix fun <T : Any> KProperty1<T, *>.eq(param: Any): Expr =
+    Expr("${Expr(this)} = ${Expr(param)}")
+
+/** Compares a property with a value or expression using `!=`. */
+public infix fun <T : Any> KProperty1<T, *>.neq(param: Any): Expr =
+    Expr("${Expr(this)} != ${Expr(param)}")
+
+/** Checks whether a property is greater than the given value or expression. */
+public infix fun <T : Any> KProperty1<T, *>.gt(param: Any): Expr =
+    Expr("${Expr(this)} > ${Expr(param)}")
+
+/** Checks whether a property is greater than or equal to the given value or expression. */
+public infix fun <T : Any> KProperty1<T, *>.gte(param: Any): Expr =
+    Expr("${Expr(this)} >= ${Expr(param)}")
+
+/** Checks whether a property is less than the given value or expression. */
+public infix fun <T : Any> KProperty1<T, *>.lt(param: Any): Expr =
+    Expr("${Expr(this)} < ${Expr(param)}")
+
+/** Checks whether a property is less than or equal to the given value or expression. */
+public infix fun <T : Any> KProperty1<T, *>.lte(param: Any): Expr =
+    Expr("${Expr(this)} <= ${Expr(param)}")
+
+/** Checks whether a property matches any value in the given expression. */
+public infix fun <T : Any> KProperty1<T, *>.`in`(value: Any): Expr =
+    Expr("${Expr(this)} in (${Expr(value)})")
+
+/** Checks whether a property contains a SQL `NULL` value. */
+public fun <T : Any> KProperty1<T, *>.isNull(): Expr = Expr("${Expr(this)} is null")
+
+/** Checks whether a property does not contain a SQL `NULL` value. */
+public fun <T : Any> KProperty1<T, *>.isNotNull(): Expr = Expr("${Expr(this)} is not null")
+
+/** Checks whether a property is distinct from another expression, treating NULL as comparable. */
+public infix fun <T : Any> KProperty1<T, *>.isDistinctFrom(other: Any): Expr =
+    Expr("${Expr(this)} is distinct from ${Expr(other)}")
+
+/**
+ * Checks whether a property is not distinct from another expression, treating NULL as comparable.
+ */
+public infix fun <T : Any> KProperty1<T, *>.isNotDistinctFrom(other: Any): Expr =
+    Expr("${Expr(this)} is not distinct from ${Expr(other)}")

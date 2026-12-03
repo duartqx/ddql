@@ -1,0 +1,165 @@
+package io.github.duartqx.ddql.hibernate
+
+import io.github.duartqx.ddql.DdqlConfig
+import io.github.duartqx.ddql.delete
+import io.github.duartqx.ddql.expr.Expr
+import io.github.duartqx.ddql.fixtures.assertStatementEquals
+import io.github.duartqx.ddql.insert
+import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.stmt
+import io.github.duartqx.ddql.update
+import jakarta.persistence.Column
+import jakarta.persistence.Table
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+private class User {
+  var id: Long = 0
+
+  var createdAt: String = ""
+
+  @Column(name = "user_name") var fullName: String = ""
+}
+
+private class UserProfile {
+  var id: Long = 0
+}
+
+@Table(name = "accounts_table")
+private class Account {
+  var id: Long = 0
+}
+
+@Table(name = "bad table")
+private class InvalidTable {
+  var id: Long = 0
+}
+
+private class InvalidColumn {
+  @Column(name = "bad name") var value: String = ""
+}
+
+class HibernateExprStrategyTest {
+  private val default = DdqlConfig.strategy
+
+  @BeforeTest
+  fun installHibernateStrategy() {
+    DdqlConfig.strategy = HibernateExprStrategy()
+  }
+
+  @AfterTest
+  fun restoreDefaultStrategy() {
+    DdqlConfig.strategy = default
+  }
+
+  @Test
+  fun `property resolves to a snake case column`() {
+    assertEquals("created_at", DdqlConfig.strategy.resolve(User::createdAt))
+  }
+
+  @Test
+  fun `property resolves to its column annotation`() {
+    assertEquals("user_name", DdqlConfig.strategy.resolve(User::fullName))
+  }
+
+  @Test
+  fun `entity resolves to a pluralized snake case table`() {
+    assertEquals("users", DdqlConfig.strategy.resolve(User::class))
+    assertEquals("user_profiles", DdqlConfig.strategy.resolve(UserProfile::class))
+  }
+
+  @Test
+  fun `entity resolves to its table annotation`() {
+    assertEquals("accounts_table", DdqlConfig.strategy.resolve(Account::class))
+  }
+
+  @Test
+  fun `naming strategy is configurable`() {
+    DdqlConfig.strategy = HibernateExprStrategy(ColumnNamingStrategy { name -> name.uppercase() })
+
+    assertEquals("CREATEDAT", DdqlConfig.strategy.resolve(User::createdAt))
+  }
+
+  @Test
+  fun `invalid column name is rejected`() {
+    assertFailsWith<IllegalArgumentException> { DdqlConfig.strategy.resolve(InvalidColumn::value) }
+  }
+
+  @Test
+  fun `invalid table name is rejected`() {
+    assertFailsWith<IllegalArgumentException> { DdqlConfig.strategy.resolve(InvalidTable::class) }
+  }
+
+  @Test
+  fun `properties compose with the dsl`() {
+    assertStatementEquals(
+        "select id from users where (created_at > :since and id = :id) " +
+            "order by created_at asc limit 10",
+        select(User::id) {
+          from(User::class)
+          where((User::createdAt gt ":since") and (User::id eq ":id"))
+          orderBy { asc(User::createdAt) }
+          limit(10)
+        },
+    )
+  }
+
+  @Test
+  fun `entities compose with from update and delete`() {
+    assertStatementEquals(
+        "update users set user_name = :user_name where id = :id",
+        update(User::class) {
+          set(User::fullName, ":user_name")
+          where(User::id eq ":id")
+        },
+    )
+
+    assertStatementEquals(
+        "delete from users where id = :id",
+        delete(User::class) { where(User::id eq ":id") },
+    )
+  }
+
+  @Test
+  fun `property operators render sql`() {
+    assertEquals("id != :id", (User::id neq ":id").toStatementString())
+    assertEquals("id >= :id", (User::id gte ":id").toStatementString())
+    assertEquals("id < :id", (User::id lt ":id").toStatementString())
+    assertEquals("id <= :id", (User::id lte ":id").toStatementString())
+    assertEquals("id in (:ids)", (User::id `in` ":ids").toStatementString())
+    assertEquals("id is null", User::id.isNull().toStatementString())
+    assertEquals("id is not null", User::id.isNotNull().toStatementString())
+    assertEquals("id is distinct from :id", (User::id isDistinctFrom ":id").toStatementString())
+    assertEquals(
+        "id is not distinct from :id",
+        (User::id isNotDistinctFrom ":id").toStatementString(),
+    )
+    assertEquals("created_at as created", Expr(User::createdAt `as` "created").toStatementString())
+  }
+
+  @Test
+  fun `properties work in group by returning columns and values`() {
+    assertStatementEquals(
+        "select created_at, count(*) from users group by created_at",
+        select(User::createdAt, "count(*)") {
+          from(User::class)
+          groupBy(User::createdAt)
+        },
+    )
+
+    assertEquals(
+        "insert into users (created_at, user_name) values (:created_at, :user_name) returning id",
+        stmt {
+          insert {
+            into(User::class)
+            columns(User::createdAt, User::fullName)
+            values(User::createdAt, User::fullName)
+            returning(User::id)
+          }
+        },
+    )
+  }
+}
