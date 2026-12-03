@@ -2,6 +2,7 @@ package io.github.duartqx.ddql.sql
 
 import io.github.duartqx.ddql.expr.As.`as`
 import io.github.duartqx.ddql.expr.Eq.eq
+import io.github.duartqx.ddql.expr.Filter.filter
 import io.github.duartqx.ddql.expr.Gt.gt
 import io.github.duartqx.ddql.expr.Neq.neq
 import io.github.duartqx.ddql.expr.distinct
@@ -221,6 +222,69 @@ class SqlTest {
             where("p.total" gt 10)
           }
         },
+    )
+  }
+
+  @Test
+  fun `group by multiple columns`() {
+    assertStatementEquals(
+        "select name, city from users group by name, city",
+        select("name", "city") {
+          from("users")
+          groupBy("name", "city")
+        },
+    )
+  }
+
+  @Test
+  fun `group by rollup`() {
+    assertStatementEquals(
+        "select region, product, sum(amount) from sales group by rollup (region, product)",
+        select("region", "product", "sum(amount)") {
+          from("sales")
+          groupBy(rollup("region", "product"))
+        },
+    )
+  }
+
+  @Test
+  fun `group by cube`() {
+    assertStatementEquals(
+        "select region, product, sum(amount) from sales group by cube (region, product)",
+        select("region", "product", "sum(amount)") {
+          from("sales")
+          groupBy(cube("region", "product"))
+        },
+    )
+  }
+
+  @Test
+  fun `group by grouping sets`() {
+    assertStatementEquals(
+        buildString {
+          append("select region, product from sales ")
+          append("group by grouping sets ((region, product), (region), ())")
+        },
+        select("region", "product") {
+          from("sales")
+          groupBy(groupingSets(listOf("region", "product"), listOf("region"), emptyList<String>()))
+        },
+    )
+  }
+
+  @Test
+  fun `aggregate filter`() {
+    assertStatementEquals(
+        "select count(*) filter (where active) from users",
+        select("count(*)" filter "active") { from("users") },
+    )
+  }
+
+  @Test
+  fun `aggregate filter with condition`() {
+    assertStatementEquals(
+        "select count(*) filter (where status = :status) from users",
+        select("count(*)" filter eq("status")) { from("users") },
     )
   }
 
