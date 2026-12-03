@@ -15,6 +15,8 @@ public class Insert : Statement {
   private val values = Values()
   private var from: Statement? = null
   private var onConflict: OnConflict? = null
+  private var overriding: String? = null
+  private var defaultValues = false
   private val returns: MutableList<Expr> = mutableListOf()
 
   public fun into(dest: Any): Insert = apply {
@@ -29,6 +31,18 @@ public class Insert : Statement {
     values.add(*args)
   }
 
+  public fun defaultValues(): Insert = apply {
+    defaultValues = true
+  }
+
+  public fun overridingSystemValue(): Insert = apply {
+    overriding = "overriding system value"
+  }
+
+  public fun overridingUserValue(): Insert = apply {
+    overriding = "overriding user value"
+  }
+
   public fun from(block: () -> Statement): Insert = apply {
     from = block()
   }
@@ -37,21 +51,32 @@ public class Insert : Statement {
     onConflict = OnConflict().apply(block)
   }
 
+  public fun onConflict(vararg columns: Any, block: OnConflict.() -> Unit): Insert = apply {
+    onConflict = OnConflict(*columns).apply(block)
+  }
+
   public fun returning(vararg columns: Any): Insert = apply {
     returns.addAll(columns.map { Expr(it) })
   }
 
   override fun toStatementString(): String {
     check(table != null) { "You need to provide into what the insert will go" }
-    check(columns.isNotEmpty()) { "You need to provide at least one column" }
-    check(from != null || values.rows.isNotEmpty()) {
+    check(defaultValues || columns.isNotEmpty()) { "You need to provide at least one column" }
+    check(!defaultValues || (columns.isEmpty() && from == null && values.rows.isEmpty())) {
+      "Default values cannot be combined with columns, values, or a source statement"
+    }
+    check(defaultValues || from != null || values.rows.isNotEmpty()) {
       "You need to provide at least values or a source statement"
     }
 
     return buildList {
           add("insert into $table")
-          add(columns.joinToString(", ", prefix = "(", postfix = ")") { Expr(it) })
-          add(from?.toStatementString() ?: values.toStatementString())
+          if (columns.isNotEmpty()) {
+            add(columns.joinToString(", ", prefix = "(", postfix = ")") { Expr(it) })
+          }
+          overriding?.let { add(it) }
+          if (defaultValues) add("default values")
+          else add(from?.toStatementString() ?: values.toStatementString())
           if (onConflict != null) add(onConflict)
           if (returns.isNotEmpty()) add(returns.joinToString(", ", prefix = "returning "))
         }
@@ -118,6 +143,16 @@ public class Values : Statement {
 public class OnConflict(vararg columns: Any) {
   internal val columns = columns.toList()
   internal var action: Do? = null
+  private var constraint: Expr? = null
+  private var where: Expr? = null
+
+  public fun onConstraint(name: Any) {
+    constraint = Expr(name)
+  }
+
+  public fun where(expr: Any) {
+    where = Expr(expr)
+  }
 
   public fun doNothing() {
     action = Do.Nothing()
@@ -127,13 +162,26 @@ public class OnConflict(vararg columns: Any) {
     action = Do.Update().apply(block)
   }
 
+  public fun doSelect(block: Do.Select.() -> Unit = {}) {
+    action = Do.Select().apply(block)
+  }
+
   override fun toString(): String {
     checkNotNull(action) { "You need to provide values or a update" }
+    check(constraint == null || columns.isEmpty()) {
+      "On conflict cannot combine a constraint with columns"
+    }
+    check(where == null || (columns.isNotEmpty() && constraint == null)) {
+      "On conflict where requires conflict target columns"
+    }
 
     return buildList {
           add("on conflict")
-          if (columns.isNotEmpty()) {
+          if (constraint != null) {
+            add("on constraint $constraint")
+          } else if (columns.isNotEmpty()) {
             add(columns.joinToString(", ", prefix = "(", postfix = ")") { Expr(it) })
+            if (where != null) add("where $where")
           }
           add(action)
         }
@@ -148,6 +196,7 @@ public sealed class Do {
 
   public class Update : Do() {
     private val sets = mutableListOf<Pair<Expr, Expr>>()
+    private var where: Expr? = null
 
     public fun set(column: Any, value: Any) {
       sets.add(Expr(column) to Expr(value))
@@ -155,10 +204,50 @@ public sealed class Do {
 
     public fun excluded(column: Any): String = "excluded.${Expr(column)}"
 
+    public fun where(expr: Any) {
+      where = Expr(expr)
+    }
+
     override fun toString(): String {
       check(sets.isNotEmpty()) { "You need to provide what must be set" }
       val sets = sets.joinToString(", ") { "${it.first} = ${it.second}" }
-      return "do update set $sets"
+      return buildList {
+            add("do update set $sets")
+            if (where != null) add("where $where")
+          }
+          .joinToString(" ")
     }
+  }
+
+  public class Select : Do() {
+    private var lock: String? = null
+    private var where: Expr? = null
+
+    public fun forUpdate() {
+      lock = "update"
+    }
+
+    public fun forNoKeyUpdate() {
+      lock = "no key update"
+    }
+
+    public fun forShare() {
+      lock = "share"
+    }
+
+    public fun forKeyShare() {
+      lock = "key share"
+    }
+
+    public fun where(expr: Any) {
+      where = Expr(expr)
+    }
+
+    override fun toString(): String = buildList {
+      add("do select")
+      if (lock != null) add("for $lock")
+      if (where != null) add("where $where")
+    }
+        .joinToString(" ")
   }
 }
