@@ -1,6 +1,5 @@
-package io.github.duartqx.ddql.sql
+package io.github.duartqx.ddql.expr
 
-import io.github.duartqx.ddql.expr.Expr
 import io.github.duartqx.ddql.interfaces.Statement
 
 /**

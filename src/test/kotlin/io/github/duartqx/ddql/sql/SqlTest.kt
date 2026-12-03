@@ -5,7 +5,9 @@ import io.github.duartqx.ddql.expr.Eq.eq
 import io.github.duartqx.ddql.expr.Filter.filter
 import io.github.duartqx.ddql.expr.Gt.gt
 import io.github.duartqx.ddql.expr.Neq.neq
+import io.github.duartqx.ddql.expr.case
 import io.github.duartqx.ddql.expr.distinct
+import io.github.duartqx.ddql.expr.exists
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.select
 import io.github.duartqx.ddql.sql.Over.over
