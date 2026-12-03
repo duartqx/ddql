@@ -17,6 +17,9 @@ public open class Select(vararg columns: Any) : Statement {
   private var whereClause = ""
   private var groupByClause = ""
   private var havingClause = ""
+  private var limitClause = ""
+  private var offsetClause = ""
+  private var fetchClause = ""
 
   private val joins = mutableListOf<JoinStatement>()
   private val orderBys = mutableListOf<OrderStatement>()
@@ -86,6 +89,36 @@ public open class Select(vararg columns: Any) : Statement {
   }
 
   /**
+   * Limits the number of rows returned by the query.
+   *
+   * @param count The maximum row count.
+   * @return This query instance.
+   */
+  public fun limit(count: Any): Select = apply {
+    limitClause = "limit ${Expr(count)}"
+  }
+
+  /**
+   * Skips the given number of rows before returning results.
+   *
+   * @param count The number of rows to skip.
+   * @return This query instance.
+   */
+  public fun offset(count: Any): Select = apply {
+    offsetClause = "offset ${Expr(count)}"
+  }
+
+  /**
+   * Defines the FETCH clause used to limit rows with ties.
+   *
+   * @param statement The fetch definition.
+   * @return This query instance.
+   */
+  public fun fetch(statement: Fetch): Select = apply {
+    fetchClause = statement.toStatementString()
+  }
+
+  /**
    * Builds and returns the complete SQL query.
    *
    * Clauses are assembled in SQL order, omitting those that have not been defined.
@@ -101,6 +134,9 @@ public open class Select(vararg columns: Any) : Statement {
     add(havingClause)
 
     if (orderBys.isNotEmpty()) add(orderBys.toStatementString())
+    add(limitClause)
+    add(offsetClause)
+    add(fetchClause)
   }
       .filter(String::isNotEmpty)
       .joinToString(" ")
