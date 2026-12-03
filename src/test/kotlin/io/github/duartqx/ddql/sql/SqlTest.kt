@@ -247,6 +247,64 @@ class SqlTest {
   }
 
   @Test
+  fun `select limit`() {
+    assertStatementEquals(
+        "select * from users limit 10",
+        select {
+          from("users")
+          limit(10)
+        },
+    )
+  }
+
+  @Test
+  fun `select offset`() {
+    assertStatementEquals(
+        "select * from users offset 20",
+        select {
+          from("users")
+          offset(20)
+        },
+    )
+  }
+
+  @Test
+  fun `select limit and offset`() {
+    assertStatementEquals(
+        "select * from users limit 10 offset 20",
+        select {
+          from("users")
+          limit(10)
+          offset(20)
+        },
+    )
+  }
+
+  @Test
+  fun `select fetch first rows only`() {
+    assertStatementEquals(
+        "select * from users order by created_at desc fetch first 10 rows only",
+        select {
+          from("users")
+          orderBy { desc("created_at") }
+          fetch(first(10).only())
+        },
+    )
+  }
+
+  @Test
+  fun `select fetch next rows with ties`() {
+    assertStatementEquals(
+        "select * from users order by total asc fetch next 5 rows with ties",
+        select {
+          from("users")
+          orderBy { asc("total") }
+          fetch(next(5).withTies())
+        },
+    )
+  }
+
+  @Test
   fun `complex query with 3 ctes, inner join, left join and order by`() {
     assertStatementEquals(
         buildString {
