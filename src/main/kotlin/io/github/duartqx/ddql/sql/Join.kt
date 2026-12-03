@@ -2,12 +2,12 @@ package io.github.duartqx.ddql.sql
 
 import io.github.duartqx.ddql.expr.Expr
 import io.github.duartqx.ddql.interfaces.JoinStatement
+import io.github.duartqx.ddql.interfaces.Statement
 
 /**
- * Represents a SQL JOIN clause.
+ * Represents a SQL JOIN clause that requires an ON condition.
  *
- * Serves as the base class for LEFT, RIGHT, and INNER joins. Each join requires an ON condition
- * before being converted into SQL.
+ * Serves as the base class for LEFT, RIGHT, and INNER joins, lateral variants included.
  *
  * @property target The table, subquery, or expression to join.
  */
@@ -38,7 +38,18 @@ public class Left(target: Any) : Join(target) {
    *
    * @return The generated SQL JOIN expression.
    */
-  override fun toJoinString(): String = "left join ${Expr(target)} on $on"
+  override fun toJoinString(): String = "left join ${renderTarget(target)} on $on"
+}
+
+/**
+ * Represents a SQL LEFT JOIN LATERAL.
+ *
+ * @param target The table, subquery, or expression to join.
+ */
+public class LeftLateral(target: Any) : Join(target) {
+
+  /** Builds the LEFT JOIN LATERAL clause. */
+  override fun toJoinString(): String = "left join lateral ${renderTarget(target)} on $on"
 }
 
 /**
@@ -56,7 +67,7 @@ public class Right(target: Any) : Join(target) {
    *
    * @return The generated SQL JOIN expression.
    */
-  override fun toJoinString(): String = "right join ${Expr(target)} on $on"
+  override fun toJoinString(): String = "right join ${renderTarget(target)} on $on"
 }
 
 /**
@@ -73,8 +84,57 @@ public class Inner(target: Any) : Join(target) {
    *
    * @return The generated SQL JOIN expression.
    */
-  override fun toJoinString(): String = "join ${Expr(target)} on $on"
+  override fun toJoinString(): String = "join ${renderTarget(target)} on $on"
 }
+
+/**
+ * Represents a SQL INNER JOIN LATERAL.
+ *
+ * @param target The table, subquery, or expression to join.
+ */
+public class InnerLateral(target: Any) : Join(target) {
+
+  /** Builds the INNER JOIN LATERAL clause. */
+  override fun toJoinString(): String = "join lateral ${renderTarget(target)} on $on"
+}
+
+/**
+ * Represents a SQL cross join, which takes no ON condition.
+ *
+ * @property target The table, subquery, or expression to join.
+ */
+public sealed class CrossJoin(public val target: Any) : JoinStatement
+
+/**
+ * Represents a SQL CROSS JOIN.
+ *
+ * @param target The table, subquery, or expression to join.
+ */
+public class Cross(target: Any) : CrossJoin(target) {
+
+  /** Builds the CROSS JOIN clause. */
+  override fun toJoinString(): String = "cross join ${renderTarget(target)}"
+}
+
+/**
+ * Represents a SQL CROSS JOIN LATERAL.
+ *
+ * @param target The table, subquery, or expression to join.
+ */
+public class CrossLateral(target: Any) : CrossJoin(target) {
+
+  /** Builds the CROSS JOIN LATERAL clause. */
+  override fun toJoinString(): String = "cross join lateral ${renderTarget(target)}"
+}
+
+/** Wraps a statement target in parentheses and renders its alias. */
+private fun renderTarget(target: Any): String =
+    when {
+      target is Statement -> "(${target.toStatementString()})"
+      target is Pair<*, *> && target.first is Statement ->
+          "(${Expr(target.first)}) as ${Expr(target.second)}"
+      else -> Expr(target).toString()
+    }
 
 /**
  * Creates a LEFT JOIN for the specified target.
@@ -114,3 +174,15 @@ public fun right(target: Any): Join = Right(target)
  * @return An [Inner] join instance.
  */
 public fun inner(target: Any): Join = Inner(target)
+
+/** Creates a LEFT JOIN LATERAL for the specified target. */
+public fun leftLateral(target: Any): Join = LeftLateral(target)
+
+/** Creates an INNER JOIN LATERAL for the specified target. */
+public fun innerLateral(target: Any): Join = InnerLateral(target)
+
+/** Creates a CROSS JOIN for the specified target. */
+public fun cross(target: Any): CrossJoin = Cross(target)
+
+/** Creates a CROSS JOIN LATERAL for the specified target. */
+public fun crossLateral(target: Any): CrossJoin = CrossLateral(target)

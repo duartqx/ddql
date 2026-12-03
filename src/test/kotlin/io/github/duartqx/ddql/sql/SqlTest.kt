@@ -150,6 +150,82 @@ class SqlTest {
   }
 
   @Test
+  fun `select cross join`() {
+    assertStatementEquals(
+        "select * from users as u cross join orders as o",
+        select {
+          from("users" `as` "u")
+          join(cross("orders" `as` "o"))
+        },
+    )
+  }
+
+  @Test
+  fun `select cross join lateral`() {
+    assertStatementEquals(
+        buildString {
+          append("select * from users as u ")
+          append("cross join lateral (select * from orders where orders.user_id = u.id) as o")
+        },
+        select {
+          from("users" `as` "u")
+          join(
+              crossLateral(
+                  select {
+                    from("orders")
+                    where("orders.user_id" eq "u.id")
+                  } `as` "o"
+              )
+          )
+        },
+    )
+  }
+
+  @Test
+  fun `select left join lateral on true`() {
+    assertStatementEquals(
+        buildString {
+          append("select * from users as u ")
+          append("left join lateral (select * from orders where orders.user_id = u.id) as o ")
+          append("on true")
+        },
+        select {
+          from("users" `as` "u")
+          join(
+              leftLateral(
+                  select {
+                    from("orders")
+                    where("orders.user_id" eq "u.id")
+                  } `as` "o"
+              ) on "true"
+          )
+        },
+    )
+  }
+
+  @Test
+  fun `select inner join lateral on condition`() {
+    assertStatementEquals(
+        buildString {
+          append("select * from users as u ")
+          append("join lateral (select * from orders where orders.status = :status) as o ")
+          append("on o.id = u.id")
+        },
+        select {
+          from("users" `as` "u")
+          join(
+              innerLateral(
+                  select {
+                    from("orders")
+                    where("orders.status" eq ":status")
+                  } `as` "o"
+              ) on ("o.id" eq "u.id")
+          )
+        },
+    )
+  }
+
+  @Test
   fun `simple cte select`() {
     assertStatementEquals(
         buildString {
