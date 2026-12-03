@@ -837,6 +837,40 @@ class SqlTest {
   }
 
   @Test
+  fun `select intersect`() {
+    assertStatementEquals(
+        "(select id from users) intersect (select id from admins)",
+        select("id") { from("users") } intersect select("id") { from("admins") },
+    )
+  }
+
+  @Test
+  fun `select intersect all`() {
+    assertStatementEquals(
+        "(select id from users) intersect all (select id from admins)",
+        select("id") { from("users") } intersectAll select("id") { from("admins") },
+    )
+  }
+
+  @Test
+  fun `select except`() {
+    assertStatementEquals(
+        "(select id from users) except (select id from admins)",
+        select("id") { from("users") } except select("id") { from("admins") },
+    )
+  }
+
+  @Test
+  fun `select except all with order by and limit`() {
+    assertStatementEquals(
+        "(select id from users) except all (select id from admins) order by id asc limit 10",
+        (select("id") { from("users") } exceptAll select("id") { from("admins") })
+            .orderBy { asc("id") }
+            .limit(10),
+    )
+  }
+
+  @Test
   fun `select union of three branches`() {
     assertStatementEquals(
         "((select id from users) union (select id from admins)) union all (select id from guests)",
