@@ -2,7 +2,6 @@ package io.github.duartqx.ddql.sql
 
 import io.github.duartqx.ddql.expr.Expr
 import io.github.duartqx.ddql.interfaces.JoinStatement
-import io.github.duartqx.ddql.interfaces.Statement
 
 /**
  * Represents a SQL JOIN clause that requires an ON condition.
@@ -180,15 +179,6 @@ public class Natural(public val target: Any) : JoinStatement {
   /** Builds the NATURAL JOIN clause. */
   override fun toJoinString(): String = "natural join ${renderTarget(target)}"
 }
-
-/** Wraps a statement target in parentheses and renders its alias. */
-internal fun renderTarget(target: Any): String =
-    when {
-      target is Statement -> "(${target.toStatementString()})"
-      target is Pair<*, *> && target.first is Statement ->
-          "(${Expr(target.first)}) as ${Expr(target.second)}"
-      else -> "${Expr(target)}"
-    }
 
 /**
  * Creates a LEFT JOIN for the specified target.

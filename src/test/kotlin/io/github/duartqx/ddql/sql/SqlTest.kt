@@ -916,6 +916,50 @@ class SqlTest {
   }
 
   @Test
+  fun `select from subquery`() {
+    assertStatementEquals(
+        "select * from (select id from users) as u",
+        select {
+          from(select("id") { from("users") } `as` "u")
+        },
+    )
+  }
+
+  @Test
+  fun `select from subquery without alias`() {
+    assertStatementEquals(
+        "select * from (select id from users)",
+        select { from(select("id") { from("users") }) },
+    )
+  }
+
+  @Test
+  fun `select from values`() {
+    assertStatementEquals(
+        "select * from (values (1, 2)) as t",
+        select { from(values(1, 2) `as` "t") },
+    )
+  }
+
+  @Test
+  fun `select from table`() {
+    assertStatementEquals(
+        "select * from (table users) as u",
+        select { from(table("users") `as` "u") },
+    )
+  }
+
+  @Test
+  fun `select from set operation`() {
+    assertStatementEquals(
+        "select * from ((select id from users) union (select id from admins)) as u",
+        select {
+          from((select("id") { from("users") } union select("id") { from("admins") }) `as` "u")
+        },
+    )
+  }
+
+  @Test
   fun `table as cte body`() {
     assertStatementEquals(
         "with t as (table users) select * from t",
