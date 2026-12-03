@@ -247,6 +247,64 @@ class SqlTest {
   }
 
   @Test
+  fun `order by nulls first`() {
+    assertStatementEquals(
+        "select * from users order by created_at asc nulls first",
+        select {
+          from("users")
+          orderBy { asc("created_at") nulls first }
+        },
+    )
+  }
+
+  @Test
+  fun `order by nulls last`() {
+    assertStatementEquals(
+        "select * from users order by created_at desc nulls last",
+        select {
+          from("users")
+          orderBy { desc("created_at") nulls last }
+        },
+    )
+  }
+
+  @Test
+  fun `order by using operator`() {
+    assertStatementEquals(
+        "select * from users order by name using <",
+        select {
+          from("users")
+          orderBy { using("name", "<") }
+        },
+    )
+  }
+
+  @Test
+  fun `order by using operator with nulls`() {
+    assertStatementEquals(
+        "select * from users order by name using < nulls last",
+        select {
+          from("users")
+          orderBy { using("name", "<") nulls last }
+        },
+    )
+  }
+
+  @Test
+  fun `order by multiple nulls placements`() {
+    assertStatementEquals(
+        "select * from users order by created_at asc nulls first, total desc nulls last",
+        select {
+          from("users")
+          orderBy {
+            asc("created_at") nulls first
+            desc("total") nulls last
+          }
+        },
+    )
+  }
+
+  @Test
   fun `select limit`() {
     assertStatementEquals(
         "select * from users limit 10",
