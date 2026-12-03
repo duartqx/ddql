@@ -67,6 +67,18 @@ public open class Select(vararg columns: Any) : Statement {
   }
 
   /**
+   * Defines the GROUP BY clause with multiple expressions.
+   *
+   * @param expressions The columns, expressions, or grouping definitions used to group rows.
+   * @return This query instance.
+   */
+  public fun groupBy(vararg expressions: Any): Select = apply {
+    require(expressions.isNotEmpty()) { "group by requires at least one expression" }
+
+    groupByClause = "group by ${expressions.joinToString(", ") { Expr(it) }}"
+  }
+
+  /**
    * Defines the HAVING clause used to filter grouped results.
    *
    * @param expr The filtering expression.
