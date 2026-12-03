@@ -156,10 +156,35 @@ val insert = stmt {
 
 The strategy reads `@Table(name)` and `@Column(name)` when present. Otherwise it converts the class name to a pluralized snake_case table name and the property name to a snake_case column name. A property in a `values` call becomes its named parameter, such as `:created_at`. Pass a `TableNamingStrategy` or `ColumnNamingStrategy` to the constructor to change the conversion. `DdqlConfig.strategy` is global and belongs to startup.
 
+## Publishing
+
+The build publishes `io.github.duartqx:ddql` and `io.github.duartqx:ddql-hibernate` with the same version.
+
+Local publish:
+
+```bash
+make localpub
+```
+
+The artifacts go to `/tmp/m2`.
+
+Maven Central publish:
+
+```bash
+CENTRAL_PORTAL_USERNAME=<token username> \
+CENTRAL_PORTAL_PASSWORD=<token password> \
+GPG_SIGNING_KEY="<armored private key>" \
+GPG_SIGNING_PASSWORD=<key passphrase> \
+./gradlew publishAggregationToCentralPortal -Pversion=<release>
+```
+
+The four values come from the CI secret store. No secret belongs in the repository.
+
+The GPG public key must be published to a keyserver before the deployment. The Central Portal namespace must be verified for `io.github.duartqx`. The deployment uses `USER_MANAGED`, so it must be released in the Central Portal after validation. A release version is required, and `SNAPSHOT` versions are rejected.
+
 ## Development
 
 ```bash
 ./gradlew test
 ./gradlew spotlessCheck
-./gradlew publishToMavenLocal
 ```
