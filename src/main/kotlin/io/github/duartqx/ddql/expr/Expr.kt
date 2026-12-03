@@ -1,28 +1,22 @@
 package io.github.duartqx.ddql.expr
 
+import io.github.duartqx.ddql.DdqlConfig
 import io.github.duartqx.ddql.interfaces.Statement
 
 /**
  * Represents a raw SQL expression.
  *
- * Accepts strings, statements, aliased expressions, and other values. SQL comments and raw string
- * literals are rejected to encourage the use of named parameters.
+ * Resolves the value through [DdqlConfig.strategy]. SQL comments and raw string literals are
+ * rejected to encourage the use of named parameters.
  *
  * @property expr The resulting SQL expression.
- * @param expr The expression source. Can be a [String], [Statement], [Pair] for aliases, or another
- *   object converted to a string.
+ * @param expr The expression source, resolved by the configured strategy.
  * @constructor Creates an expression from the provided value.
  * @throws IllegalArgumentException if the resulting SQL contains potentially unsafe syntax.
  */
 public class Expr(expr: Any?) : Statement, CharSequence {
   public val expr: String = run {
-    val rawSql =
-        when (expr) {
-          is String -> expr
-          is Statement -> expr.toStatementString()
-          is Pair<*, *> -> "${Expr(expr.first)} as ${Expr(expr.second)}"
-          else -> expr.toString()
-        }
+    val rawSql = DdqlConfig.strategy.resolve(expr)
 
     require(isSafe(rawSql)) { "Potential SQL injection: $rawSql" }
 
