@@ -6,6 +6,7 @@ import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.insert
 import io.github.duartqx.ddql.select
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 
 class InsertTest {
   @Test
@@ -382,5 +383,34 @@ class InsertTest {
           onConflict("first_name") { doSelect { forKeyShare() } }
         },
     )
+  }
+
+  @Test
+  fun `insert rejects an empty table`() {
+    assertFailsWith<IllegalStateException> {
+      insert {
+        into("")
+        columns("first_name")
+        values(":first_name")
+      }
+          .toStatementString()
+    }
+  }
+
+  @Test
+  fun `insert rejects values and a source statement together`() {
+    assertFailsWith<IllegalStateException> {
+      insert {
+        into("users")
+        columns("first_name")
+        values(":first_name")
+        from {
+          select("first_name") {
+            from("users")
+          }
+        }
+      }
+          .toStatementString()
+    }
   }
 }

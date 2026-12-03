@@ -54,6 +54,18 @@ class UpdateTest {
   }
 
   @Test
+  fun `update table from multiple sources`() {
+    assertStatementEquals(
+        "update users set first_name = :first_name from admins, roles where users.id = admins.id",
+        update("users") {
+          set("first_name", ":first_name")
+          from("admins", Expr("roles"))
+          where("users.id" eq "admins.id")
+        },
+    )
+  }
+
+  @Test
   fun `update table returning id`() {
     assertStatementEquals(
         "update users set first_name = :first_name returning id",

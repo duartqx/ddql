@@ -62,10 +62,13 @@ public class Insert : Statement {
   }
 
   override fun toStatementString(): String {
-    check(table != null) { "You need to provide into what the insert will go" }
+    check(table?.isNotEmpty() == true) { "You need to provide into what the insert will go" }
     check(defaultValues || columns.isNotEmpty()) { "You need to provide at least one column" }
     check(!defaultValues || (columns.isEmpty() && from == null && values.rows.isEmpty())) {
       "Default values cannot be combined with columns, values, or a source statement"
+    }
+    check(from == null || values.rows.isEmpty()) {
+      "You need to provide values or a source statement, not both"
     }
     check(defaultValues || from != null || values.rows.isNotEmpty()) {
       "You need to provide at least values or a source statement"
@@ -89,7 +92,7 @@ public class Insert : Statement {
 public class Update(target: Any) : Statement {
   private val table = Expr(target)
   private val sets = mutableListOf<Pair<Expr, Expr>>()
-  private var from: Expr? = null
+  private var from = mutableListOf<Expr>()
   private var where: Expr? = null
   private val returns: MutableList<Expr> = mutableListOf()
 
@@ -97,8 +100,8 @@ public class Update(target: Any) : Statement {
     sets.add(Expr(column) to Expr(value))
   }
 
-  public fun from(source: Any): Update = apply {
-    from = Expr(source)
+  public fun from(vararg sources: Any): Update = apply {
+    from.addAll(sources.map { Expr(it) })
   }
 
   public fun where(expr: Any): Update = apply {
@@ -116,7 +119,7 @@ public class Update(target: Any) : Statement {
     return buildList {
           add("update $table")
           add(sets.joinToString(", ", prefix = "set ") { "${it.first} = ${it.second}" })
-          if (from != null) add("from $from")
+          if (from.isNotEmpty()) add(from.joinToString(", ", prefix = "from "))
           if (where != null) add("where $where")
           if (returns.isNotEmpty()) add(returns.joinToString(", ", prefix = "returning "))
         }
