@@ -7,6 +7,8 @@ public class Dml {
   public fun insert(): Insert = Insert()
 
   public fun update(target: Any): Update = Update(target)
+
+  public fun delete(target: Any): Delete = Delete(target)
 }
 
 public class Insert : Statement {
@@ -115,6 +117,37 @@ public class Update(target: Any) : Statement {
           add("update $table")
           add(sets.joinToString(", ", prefix = "set ") { "${it.first} = ${it.second}" })
           if (from != null) add("from $from")
+          if (where != null) add("where $where")
+          if (returns.isNotEmpty()) add(returns.joinToString(", ", prefix = "returning "))
+        }
+        .joinToString(" ")
+  }
+}
+
+public class Delete(target: Any) : Statement {
+  private val table = Expr(target)
+  private val using = mutableListOf<Expr>()
+  private var where: Expr? = null
+  private val returns: MutableList<Expr> = mutableListOf()
+
+  public fun using(vararg sources: Any): Delete = apply {
+    using.addAll(sources.map { Expr(it) })
+  }
+
+  public fun where(expr: Any): Delete = apply {
+    where = Expr(expr)
+  }
+
+  public fun returning(vararg columns: Any): Delete = apply {
+    returns.addAll(columns.map { Expr(it) })
+  }
+
+  override fun toStatementString(): String {
+    check(table.isNotEmpty()) { "You need to provide what table the delete will target" }
+
+    return buildList {
+          add("delete from $table")
+          if (using.isNotEmpty()) add(using.joinToString(", ", prefix = "using "))
           if (where != null) add("where $where")
           if (returns.isNotEmpty()) add(returns.joinToString(", ", prefix = "returning "))
         }
