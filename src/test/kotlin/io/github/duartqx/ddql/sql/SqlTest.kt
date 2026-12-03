@@ -9,6 +9,7 @@ import io.github.duartqx.ddql.expr.distinct
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.select
 import io.github.duartqx.ddql.sql.Over.over
+import io.github.duartqx.ddql.sql.dml.values
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
@@ -867,6 +868,66 @@ class SqlTest {
         (select("id") { from("users") } exceptAll select("id") { from("admins") })
             .orderBy { asc("id") }
             .limit(10),
+    )
+  }
+
+  @Test
+  fun `with recursive anchor and union all member`() {
+    assertStatementEquals(
+        "with recursive t as ((select 1) union all (select n + 1 from t)) select * from t",
+        withRecursive("t" `as` (select(1) unionAll select("n + 1") { from("t") })) {
+          select { from("t") }
+        },
+    )
+  }
+
+  @Test
+  fun `with recursive column list and union member`() {
+    assertStatementEquals(
+        "with recursive t(n) as ((select 1) union (select n + 1 from t)) select * from t",
+        withRecursive("t(n)" `as` (select(1) union select("n + 1") { from("t") })) {
+          select { from("t") }
+        },
+    )
+  }
+
+  @Test
+  fun `values as cte body`() {
+    assertStatementEquals(
+        "with t as (values (1, 2)) select * from t",
+        with("t" `as` values(1, 2)) { select { from("t") } },
+    )
+  }
+
+  @Test
+  fun `values with multiple rows`() {
+    assertStatementEquals(
+        "values (1, 2), (3, 4)",
+        values(1, 2).add(3, 4),
+    )
+  }
+
+  @Test
+  fun `values as union branch`() {
+    assertStatementEquals(
+        "(values (1, 2)) union (values (3, 4))",
+        values(1, 2) union values(3, 4),
+    )
+  }
+
+  @Test
+  fun `table as cte body`() {
+    assertStatementEquals(
+        "with t as (table users) select * from t",
+        with("t" `as` table("users")) { select { from("t") } },
+    )
+  }
+
+  @Test
+  fun `table as union branch`() {
+    assertStatementEquals(
+        "(table users) union (table admins)",
+        table("users") union table("admins"),
     )
   }
 

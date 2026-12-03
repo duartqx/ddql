@@ -176,6 +176,9 @@ public class Values : Statement {
   }
 }
 
+/** Creates a standalone `VALUES` statement with a single row. */
+public fun values(vararg values: Any): Values = Values().add(*values)
+
 public class OnConflict(vararg columns: Any) {
   internal val columns = columns.toList()
   internal var action: Do? = null
