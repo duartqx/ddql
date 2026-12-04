@@ -1,5 +1,6 @@
 package io.github.duartqx.ddql.hibernate
 
+import io.github.duartqx.ddql.DdqlConfig
 import io.github.duartqx.ddql.expr.Expr
 import io.github.duartqx.ddql.interfaces.Statement
 import kotlin.reflect.KProperty1
@@ -54,3 +55,12 @@ public infix fun <T : Any> KProperty1<T, *>.isDistinctFrom(other: Any): Expr =
  */
 public infix fun <T : Any> KProperty1<T, *>.isNotDistinctFrom(other: Any): Expr =
     Expr("${Expr(this)} is not distinct from ${Expr(other)}")
+
+/** Checks whether a property is not distinct from its own named parameter. */
+public fun <T : Any> KProperty1<T, *>.isNotDistinctFrom(): Expr =
+    Expr("${Expr(this)} is not distinct from ${requiredParameter(this)}")
+
+internal fun <T : Any> requiredParameter(property: KProperty1<T, *>): String =
+    requireNotNull(DdqlConfig.strategy.resolveParameter(property)) {
+      "Property ${property.name} did not resolve to a named parameter"
+    }
