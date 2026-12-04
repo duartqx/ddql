@@ -120,38 +120,6 @@ class JdbcRepositoryStatementTest {
               "created_at",
               "updated_at",
           )
-          values(
-              ":keeper_id",
-              ":feeding_id",
-              ":meal_type",
-              ":source",
-              ":source_id",
-              ":state",
-              ":requested_grams",
-              ":served_grams",
-              ":eaten_grams",
-              ":supplement",
-              ":enrichment",
-              ":leftovers",
-              ":enclosure_id",
-              ":animal_id",
-              ":keeper_reference",
-              ":internal_reference",
-              ":external_reference",
-              ":food_origin",
-              ":diet_class",
-              ":lot_number",
-              ":label_url",
-              ":served_at",
-              ":finished_at",
-              ":cleaned_at",
-              ":batched_at",
-              ":batch_grams",
-              ":note",
-              ":grade",
-              ":created_at",
-              ":updated_at",
-          )
           onConflict { doNothing() }
           returning("id")
         },
@@ -184,20 +152,6 @@ class JdbcRepositoryStatementTest {
               "origin",
               "kind",
           )
-          values(
-              ":keeper_id",
-              ":incident_id",
-              ":parent",
-              ":animal_id",
-              ":trace_id",
-              ":span_id",
-              ":created_at",
-              ":state_updated_at",
-              ":body",
-              ":state",
-              ":origin",
-              ":kind",
-          )
           onConflict("kind", "keeper_id", "animal_id") { doNothing() }
           returning("id")
         },
@@ -223,14 +177,6 @@ class JdbcRepositoryStatementTest {
               "source_delivery_id",
               "delivered_at",
               "created_at",
-          )
-          values(
-              ":delivery_id",
-              ":keeper_id",
-              ":source",
-              ":source_delivery_id",
-              ":delivered_at",
-              ":created_at",
           )
           onConflict("keeper_id", "source", "source_delivery_id") { doNothing() }
           returning("id")
@@ -369,14 +315,6 @@ class JdbcRepositoryStatementTest {
               "visit_type",
               "amount",
               "created_at",
-          )
-          values(
-              ":zoo_id",
-              ":visit_id",
-              ":ticket_id",
-              ":visit_type",
-              ":amount",
-              ":created_at",
           )
           returning("id")
         },
