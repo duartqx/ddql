@@ -46,11 +46,11 @@ public class Distinct(private val target: Any) : Statement {
    * SQL's NULL-safe comparison semantics.
    */
   public companion object {
-    private fun isDistinctFrom(right: Any, left: Any): Expr =
-        Expr("${Expr(left)} is distinct from ${Expr(right)}")
+    private fun isDistinctFrom(target: Any, other: Any): Expr =
+        Expr("${Expr(target)} is distinct from ${Expr(other)}")
 
-    private fun isNotDistinctFrom(right: Any, left: Any): Expr =
-        Expr("${Expr(left)} is not distinct from ${Expr(right)}")
+    private fun isNotDistinctFrom(target: Any, other: Any): Expr =
+        Expr("${Expr(target)} is not distinct from ${Expr(other)}")
 
     /**
      * Checks whether this expression is distinct from another expression.
@@ -77,6 +77,18 @@ public class Distinct(private val target: Any) : Statement {
 
     /** Checks whether this expression is not distinct from another expression. */
     public infix fun Expr.isNotDistinctFrom(left: Any): Expr = isNotDistinctFrom(this, left)
+
+    /**
+     * Checks whether this column is not distinct from the named parameter of the same name.
+     *
+     * NULL is treated as a comparable value.
+     *
+     * @return A `IS NOT DISTINCT FROM` expression.
+     */
+    public fun String.isNotDistinctFrom(): Expr = isNotDistinctFrom(this, namedParam(this))
+
+    /** Checks whether this expression is not distinct from its named parameter of the same name. */
+    public fun Expr.isNotDistinctFrom(): Expr = isNotDistinctFrom(this, namedParam(this))
 
     /** Creates an `IS DISTINCT FROM` comparison using a named parameter. */
     public fun isDistinctFrom(right: Any): Expr = isDistinctFrom(right, namedParam(right))
