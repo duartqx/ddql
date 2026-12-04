@@ -71,9 +71,6 @@ public class Insert : Statement {
     check(from == null || values.rows.isEmpty()) {
       "You need to provide values or a source statement, not both"
     }
-    check(defaultValues || from != null || values.rows.isNotEmpty()) {
-      "You need to provide at least values or a source statement"
-    }
 
     return buildList {
           add("insert into $table")
@@ -82,12 +79,16 @@ public class Insert : Statement {
           }
           overriding?.let { add(it) }
           if (defaultValues) add("default values")
-          else add(from?.toStatementString() ?: values.toStatementString())
+          else add(from?.toStatementString() ?: boundValues().toStatementString())
           if (onConflict != null) add(onConflict)
           if (returns.isNotEmpty()) add(returns.joinToString(", ", prefix = "returning "))
         }
         .joinToString(" ")
   }
+
+  private fun boundValues(): Values =
+      if (values.rows.isNotEmpty()) values
+      else Values().add(*columns.map { ":${Expr(it)}" }.toTypedArray())
 }
 
 public class Update(target: Any) : Statement {
