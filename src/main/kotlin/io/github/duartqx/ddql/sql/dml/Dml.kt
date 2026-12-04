@@ -102,6 +102,9 @@ public class Update(target: Any) : Statement {
     sets.add(Expr(column) to Expr(value))
   }
 
+  /** Sets the column to its own named parameter. */
+  public fun set(column: Any): Update = set(column, ":${Expr(column)}")
+
   public fun from(vararg sources: Any): Update = apply {
     from.addAll(sources.map { Expr(it) })
   }
