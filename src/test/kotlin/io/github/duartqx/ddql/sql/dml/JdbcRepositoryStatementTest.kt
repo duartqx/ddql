@@ -25,13 +25,13 @@ class JdbcRepositoryStatementTest {
           append("where (id = :id and updated_at is not distinct from :updated_at)")
         },
         update("enclosures") {
-          set("cleaned_at", ":cleaned_at")
-          set("inspected_at", ":inspected_at")
-          set("renovated_at", ":renovated_at")
-          set("keeper_reference", ":keeper_reference")
-          set("internal_reference", ":internal_reference")
-          set("external_reference", ":external_reference")
-          set("state", ":state")
+          set("cleaned_at")
+          set("inspected_at")
+          set("renovated_at")
+          set("keeper_reference")
+          set("internal_reference")
+          set("external_reference")
+          set("state")
           set("updated_at", "CURRENT_TIMESTAMP")
           where(eq("id") and "updated_at".isNotDistinctFrom())
         },
@@ -46,7 +46,7 @@ class JdbcRepositoryStatementTest {
           append("where (id = :id and (tag_id is null or tag_id = :tag_id))")
         },
         update("animals") {
-          set("tag_id", ":tag_id")
+          set("tag_id")
           set("updated_at", "CURRENT_TIMESTAMP")
           where(eq("id") and ("tag_id".isNull() or eq("tag_id")))
         },
@@ -61,7 +61,7 @@ class JdbcRepositoryStatementTest {
           append("where (id = :id and (state = :quarantined or state = :state))")
         },
         update("animals") {
-          set("state", ":state")
+          set("state")
           set("updated_at", "CURRENT_TIMESTAMP")
           where(eq("id") and (("state" eq ":quarantined") or eq("state")))
         },
