@@ -20,44 +20,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-private class ZooVisit {
-  var id: Long = 0
-
-  var enclosureId: Long = 0
-}
-
-private class ZooFeeding {
-  var id: Long = 0
-
-  var feedingId: String = ""
-
-  var visitId: Long = 0
-
-  var keeperId: Long = 0
-
-  var state: String = ""
-
-  var createdAt: String = ""
-
-  var servedAt: String = ""
-
-  var batchedAt: String = ""
-}
-
-private class ZooKeeper {
-  var id: Long = 0
-
-  var accountId: Long = 0
-
-  var keeperId: String = ""
-}
-
-private class ZooEnclosure {
-  var id: Long = 0
-
-  var enclosureId: String = ""
-}
-
 private fun zooFeedings(
     accountId: Long?,
     keeperId: String?,
@@ -72,14 +34,14 @@ private fun zooFeedings(
   val f = alias("f")
 
   listOfNotNull(
-          accountId?.let { eq(k[ZooKeeper::accountId].bind("account_id", it)) } or
-              keeperId?.let { eq(k[ZooKeeper::keeperId].bind("keeper_id", it)) },
-          startDate?.let { gte(f[ZooFeeding::createdAt].bind("start_date", it)) },
-          endDate?.let { lte(f[ZooFeeding::createdAt].bind("end_date", it)) },
-          startServedDate?.let { gte(f[ZooFeeding::servedAt].bind("start_served_date", it)) },
-          endServedDate?.let { lte(f[ZooFeeding::servedAt].bind("end_served_date", it)) },
-          startBatchDate?.let { gte(f[ZooFeeding::batchedAt].bind("start_batch_date", it)) },
-          endBatchDate?.let { lte(f[ZooFeeding::batchedAt].bind("end_batch_date", it)) },
+          accountId?.let { eq(k[Keeper::accountId].bind("account_id", it)) } or
+              keeperId?.let { eq(k[Keeper::keeperId].bind("keeper_id", it)) },
+          startDate?.let { gte(f[Feeding::createdAt].bind("start_date", it)) },
+          endDate?.let { lte(f[Feeding::createdAt].bind("end_date", it)) },
+          startServedDate?.let { gte(f[Feeding::servedAt].bind("start_served_date", it)) },
+          endServedDate?.let { lte(f[Feeding::servedAt].bind("end_served_date", it)) },
+          startBatchDate?.let { gte(f[Feeding::batchedAt].bind("start_batch_date", it)) },
+          endBatchDate?.let { lte(f[Feeding::batchedAt].bind("end_batch_date", it)) },
       )
       .reduceOrNull(Where::and)
 }
@@ -125,18 +87,16 @@ class SpecQueryTest {
 
     val sql = stmt {
       select(
-          f[ZooFeeding::feedingId] `as` "id",
-          e[ZooEnclosure::enclosureId] `as` "enclosureId",
-          f[ZooFeeding::state] `as` "status",
+          f[Feeding::feedingId] `as` "id",
+          e[Enclosure::enclosureId] `as` "enclosureId",
+          f[Feeding::state] `as` "status",
       ) {
-        from(ZooVisit::class `as` pt)
-        join(inner(ZooFeeding::class `as` f) on (f[ZooFeeding::visitId] eq pt[ZooVisit::id]))
-        join(inner(ZooKeeper::class `as` k) on (k[ZooKeeper::id] eq f[ZooFeeding::keeperId]))
-        join(
-            inner(ZooEnclosure::class `as` e) on (e[ZooEnclosure::id] eq pt[ZooVisit::enclosureId])
-        )
+        from(Visit::class `as` pt)
+        join(inner(Feeding::class `as` f) on (f[Feeding::visitId] eq pt[Visit::id]))
+        join(inner(Keeper::class `as` k) on (k[Keeper::id] eq f[Feeding::keeperId]))
+        join(inner(Enclosure::class `as` e) on (e[Enclosure::id] eq pt[Visit::enclosureId]))
         where(condition)
-        orderBy { desc(f[ZooFeeding::createdAt]) }
+        orderBy { desc(f[Feeding::createdAt]) }
         limit(50)
         offset(100)
       }
@@ -144,10 +104,10 @@ class SpecQueryTest {
 
     assertEquals(
         "select f.feeding_id as id, e.enclosure_id as enclosureId, f.state as status " +
-            "from zoo_visits as pt " +
-            "join zoo_feedings as f on f.visit_id = pt.id " +
-            "join zoo_keepers as k on k.id = f.keeper_id " +
-            "join zoo_enclosures as e on e.id = pt.enclosure_id " +
+            "from visits as pt " +
+            "join feedings as f on f.visit_id = pt.id " +
+            "join keepers as k on k.id = f.keeper_id " +
+            "join enclosures as e on e.id = pt.enclosure_id " +
             "where $CONDITION order by f.created_at desc limit 50 offset 100",
         sql,
     )
