@@ -61,7 +61,15 @@ String sql = Ddql.stmt(() ->
 select id, name as user_name from users where id = :id
 ```
 
-`Ddql.orderBy`, `Ddql.onConflict`, `Ddql.window`, and `Ddql.over` take the block for the clause they build. `Ddql.unboundedPreceding`, `Ddql.unboundedFollowing`, `Ddql.currentRow`, `Ddql.preceding`, and `Ddql.following` build the frame bounds. `ddql-hibernate` resolves Kotlin property references, so the module has no Java API.
+Each Java builder holds its clauses. `Select` has `from`, `join`, `where`, `groupBy`, `having`, `orderBy`, `limit`, `offset`, `fetch`, `lock`, and `window`. `Insert` has `into`, `columns`, `values`, `from`, `onConflict`, and `returning`.
+
+```java
+Insert insert = Ddql.insert(i -> i.into("users").columns("email").values(":email"));
+
+insert.onConflict("email").doUpdate(u -> u.set("name", u.excluded("name")));
+```
+
+`Ddql.over` builds an `over` clause from an expression and a window. `Ddql.unboundedPreceding`, `Ddql.unboundedFollowing`, `Ddql.currentRow`, `Ddql.preceding`, and `Ddql.following` build the frame bounds. `ddql-hibernate` resolves Kotlin property references, so the module has no Java API.
 
 ### Joins
 

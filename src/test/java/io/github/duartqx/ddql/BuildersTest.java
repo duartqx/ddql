@@ -39,16 +39,15 @@ class BuildersTest {
   void ordersWithNullsPlacement() {
     assertStatementEquals(
         "select * from users order by name asc nulls last, total desc nulls first",
-        Ddql.orderBy(
-            Ddql.select(s -> s.from("users")),
-            o -> o.asc("name").nulls(Nulls.LAST).desc("total").nulls(Nulls.FIRST)));
+        Ddql.select(s -> s.from("users"))
+            .orderBy(o -> o.asc("name").nulls(Nulls.LAST).desc("total").nulls(Nulls.FIRST)));
   }
 
   @Test
   void namesAWindow() {
     assertStatementEquals(
         "select * from users window w as (partition by dept)",
-        Ddql.window(Ddql.select(s -> s.from("users")), "w", w -> w.partitionBy("dept")));
+        Ddql.select(s -> s.from("users")).window("w", w -> w.partitionBy("dept")));
   }
 
   @Test
