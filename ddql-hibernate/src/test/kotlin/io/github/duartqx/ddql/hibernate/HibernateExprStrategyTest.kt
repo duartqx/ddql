@@ -3,6 +3,7 @@ package io.github.duartqx.ddql.hibernate
 import io.github.duartqx.ddql.DdqlConfig
 import io.github.duartqx.ddql.delete
 import io.github.duartqx.ddql.expr.Expr
+import io.github.duartqx.ddql.expr.eq
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.insert
 import io.github.duartqx.ddql.select
@@ -138,6 +139,19 @@ class HibernateExprStrategyTest {
         (User::id isNotDistinctFrom ":id").toStatementString(),
     )
     assertEquals("created_at as created", Expr(User::createdAt `as` "created").toStatementString())
+  }
+
+  @Test
+  fun `property bind names the parameter after the column`() {
+    val where = eq(User::fullName.bind("Duarte"))
+
+    assertEquals("user_name = :user_name", where.toStatementString())
+    assertEquals(mapOf("user_name" to "Duarte"), where.params)
+  }
+
+  @Test
+  fun `property bind takes an explicit parameter name`() {
+    assertEquals("id = :user_id", eq(User::id.bind("user_id", 1)).toStatementString())
   }
 
   @Test
