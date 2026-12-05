@@ -39,10 +39,9 @@ class DmlTest {
   void insertsOnConflictDoNothing() {
     assertStatementEquals(
         "insert into users (email) values (:email) on conflict (email) do nothing",
-        Ddql.onConflict(
-            Ddql.insert(i -> i.into("users").columns("email").values(":email")),
-            c -> c.doNothing(),
-            "email"));
+        Ddql.insert(i -> i.into("users").columns("email").values(":email"))
+            .onConflict("email")
+            .doNothing());
   }
 
   @Test
@@ -50,14 +49,10 @@ class DmlTest {
     assertStatementEquals(
         "insert into users (email, name) values (:email, :name) on conflict (email) do update set"
             + " name = excluded.name where users.active = true",
-        Ddql.onConflict(
-            Ddql.insert(i -> i.into("users").columns("email", "name").values(":email", ":name")),
-            c ->
-                c.doUpdate(
-                    u ->
-                        u.set("name", u.excluded("name"))
-                            .where(Predicates.eq("users.active", true))),
-            "email"));
+        Ddql.insert(i -> i.into("users").columns("email", "name").values(":email", ":name"))
+            .onConflict("email")
+            .doUpdate(
+                u -> u.set("name", u.excluded("name")).where(Predicates.eq("users.active", true))));
   }
 
   @Test
@@ -65,19 +60,19 @@ class DmlTest {
     assertStatementEquals(
         "insert into users (email) values (:email) on conflict on constraint users_email_key do"
             + " nothing",
-        Ddql.onConflict(
-            Ddql.insert(i -> i.into("users").columns("email").values(":email")),
-            c -> c.onConstraint("users_email_key").doNothing()));
+        Ddql.insert(i -> i.into("users").columns("email").values(":email"))
+            .onConflict()
+            .onConstraint("users_email_key")
+            .doNothing());
   }
 
   @Test
   void insertsOnConflictDoSelect() {
     assertStatementEquals(
         "insert into users (email) values (:email) on conflict (email) do select for update",
-        Ddql.onConflict(
-            Ddql.insert(i -> i.into("users").columns("email").values(":email")),
-            c -> c.doSelect(s -> s.forUpdate()),
-            "email"));
+        Ddql.insert(i -> i.into("users").columns("email").values(":email"))
+            .onConflict("email")
+            .doSelect(s -> s.forUpdate()));
   }
 
   @Test

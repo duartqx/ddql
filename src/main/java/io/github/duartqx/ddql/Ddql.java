@@ -1,13 +1,9 @@
 package io.github.duartqx.ddql;
 
-import io.github.duartqx.ddql.sql.Delete;
 import io.github.duartqx.ddql.sql.Expr;
 import io.github.duartqx.ddql.sql.FrameBound;
-import io.github.duartqx.ddql.sql.Insert;
 import io.github.duartqx.ddql.sql.NamedWindow;
 import io.github.duartqx.ddql.sql.Over;
-import io.github.duartqx.ddql.sql.Select;
-import io.github.duartqx.ddql.sql.Update;
 import io.github.duartqx.ddql.sql.WindowKt;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -21,56 +17,43 @@ public final class Ddql {
   }
 
   public static Select select() {
-    return new Select();
+    return new Select(new io.github.duartqx.ddql.sql.Select());
   }
 
   public static Select select(Object... columns) {
-    return new Select(columns);
+    return new Select(new io.github.duartqx.ddql.sql.Select(columns));
   }
 
   public static Select select(Consumer<Select> block) {
-    return configure(new Select(), block);
+    return configure(select(), block);
   }
 
   public static Select select(Consumer<Select> block, Object... columns) {
-    return configure(new Select(columns), block);
+    return configure(select(columns), block);
+  }
+
+  public static Insert insert() {
+    return new Insert();
   }
 
   public static Insert insert(Consumer<Insert> block) {
     return configure(new Insert(), block);
   }
 
+  public static Update update(Object target) {
+    return new Update(target);
+  }
+
   public static Update update(Object target, Consumer<Update> block) {
     return configure(new Update(target), block);
   }
 
+  public static Delete delete(Object target) {
+    return new Delete(target);
+  }
+
   public static Delete delete(Object target, Consumer<Delete> block) {
     return configure(new Delete(target), block);
-  }
-
-  public static Select orderBy(Select select, Consumer<Order> block) {
-    return select.orderBy(
-        orderBy -> {
-          block.accept(new OrderImpl(orderBy));
-          return Unit.INSTANCE;
-        });
-  }
-
-  public static Insert onConflict(Insert insert, Consumer<OnConflict> block, Object... columns) {
-    if (columns.length == 0) {
-      return insert.onConflict(
-          conflict -> {
-            block.accept(new OnConflictImpl(conflict));
-            return Unit.INSTANCE;
-          });
-    }
-
-    return insert.onConflict(
-        columns,
-        conflict -> {
-          block.accept(new OnConflictImpl(conflict));
-          return Unit.INSTANCE;
-        });
   }
 
   public static Window window(Consumer<Window> block) {
@@ -80,15 +63,6 @@ public final class Ddql {
               block.accept(new WindowImpl(window));
               return Unit.INSTANCE;
             }));
-  }
-
-  public static Select window(Select select, String name, Consumer<Window> block) {
-    return select.window(
-        name,
-        window -> {
-          block.accept(new WindowImpl(window));
-          return Unit.INSTANCE;
-        });
   }
 
   public static Expr over(Object expression, Window window) {

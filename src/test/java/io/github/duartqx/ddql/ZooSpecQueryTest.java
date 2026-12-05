@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import io.github.duartqx.ddql.sql.Alias;
 import io.github.duartqx.ddql.sql.Inner;
-import io.github.duartqx.ddql.sql.Select;
 import io.github.duartqx.ddql.sql.Spec;
 import io.github.duartqx.ddql.sql.Where;
 import java.util.ArrayList;
@@ -54,7 +53,7 @@ class ZooSpecQueryTest {
                   new Inner(Predicates.as("enclosures", e))
                       .on(Predicates.eq("e.id", "pt.enclosure_id")));
               s.where(condition);
-              Ddql.orderBy(s, o -> o.desc("f.created_at"));
+              s.orderBy(o -> o.desc("f.created_at"));
               s.limit(50).offset(100);
             },
             Predicates.as("f.feeding_id", "id"),
