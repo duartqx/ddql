@@ -1,6 +1,6 @@
-package io.github.duartqx.ddql.expr
+package io.github.duartqx.ddql.sql
 
-import io.github.duartqx.ddql.interfaces.Statement
+import io.github.duartqx.ddql.Statement
 
 /**
  * Builds a SQL CASE expression.

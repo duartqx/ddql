@@ -1,4 +1,4 @@
-package io.github.duartqx.ddql.expr
+package io.github.duartqx.ddql.sql
 
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import kotlin.test.Test

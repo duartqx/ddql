@@ -1,12 +1,11 @@
-package io.github.duartqx.ddql.expr
+package io.github.duartqx.ddql.sql
 
 import io.github.duartqx.ddql.delete
-import io.github.duartqx.ddql.expr.Eq.eq
-import io.github.duartqx.ddql.expr.Gte.gte
-import io.github.duartqx.ddql.expr.Null.isNull
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.select
-import io.github.duartqx.ddql.sql.inner
+import io.github.duartqx.ddql.sql.Eq.eq
+import io.github.duartqx.ddql.sql.Gte.gte
+import io.github.duartqx.ddql.sql.Null.isNull
 import io.github.duartqx.ddql.update
 import kotlin.test.Test
 import kotlin.test.assertEquals

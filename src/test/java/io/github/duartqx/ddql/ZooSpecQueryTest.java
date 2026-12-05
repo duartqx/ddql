@@ -4,11 +4,11 @@ import static io.github.duartqx.ddql.fixtures.StatementAssertions.assertStatemen
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import io.github.duartqx.ddql.expr.Alias;
-import io.github.duartqx.ddql.expr.Spec;
-import io.github.duartqx.ddql.expr.Where;
+import io.github.duartqx.ddql.sql.Alias;
 import io.github.duartqx.ddql.sql.Inner;
 import io.github.duartqx.ddql.sql.Select;
+import io.github.duartqx.ddql.sql.Spec;
+import io.github.duartqx.ddql.sql.Where;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

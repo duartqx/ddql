@@ -1,17 +1,17 @@
-package io.github.duartqx.ddql.expr
+package io.github.duartqx.ddql.sql
 
-import io.github.duartqx.ddql.expr.As.`as`
-import io.github.duartqx.ddql.expr.AtTimeZone.atTimeZone
-import io.github.duartqx.ddql.expr.Between.between
-import io.github.duartqx.ddql.expr.Cast.cast
-import io.github.duartqx.ddql.expr.Collate.collate
-import io.github.duartqx.ddql.expr.Eq.eq
-import io.github.duartqx.ddql.expr.Gt.gt
-import io.github.duartqx.ddql.expr.In.`in`
-import io.github.duartqx.ddql.expr.Like.ilike
-import io.github.duartqx.ddql.expr.Like.like
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.sql.As.`as`
+import io.github.duartqx.ddql.sql.AtTimeZone.atTimeZone
+import io.github.duartqx.ddql.sql.Between.between
+import io.github.duartqx.ddql.sql.Cast.cast
+import io.github.duartqx.ddql.sql.Collate.collate
+import io.github.duartqx.ddql.sql.Eq.eq
+import io.github.duartqx.ddql.sql.Gt.gt
+import io.github.duartqx.ddql.sql.In.`in`
+import io.github.duartqx.ddql.sql.Like.ilike
+import io.github.duartqx.ddql.sql.Like.like
 import kotlin.test.Test
 
 class ExprTest {

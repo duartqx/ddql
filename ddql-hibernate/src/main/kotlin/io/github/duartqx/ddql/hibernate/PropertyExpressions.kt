@@ -1,9 +1,9 @@
 package io.github.duartqx.ddql.hibernate
 
 import io.github.duartqx.ddql.DdqlConfig
-import io.github.duartqx.ddql.expr.Bound
-import io.github.duartqx.ddql.expr.Expr
-import io.github.duartqx.ddql.interfaces.Statement
+import io.github.duartqx.ddql.Statement
+import io.github.duartqx.ddql.sql.Bound
+import io.github.duartqx.ddql.sql.Expr
 import kotlin.reflect.KProperty1
 
 /** Creates an alias for a property. */

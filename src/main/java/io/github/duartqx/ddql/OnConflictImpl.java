@@ -1,13 +1,13 @@
 package io.github.duartqx.ddql;
 
-import io.github.duartqx.ddql.sql.dml.Do;
+import io.github.duartqx.ddql.sql.Do;
 import java.util.function.Consumer;
 import kotlin.Unit;
 
 final class OnConflictImpl implements io.github.duartqx.ddql.OnConflict {
-  private final io.github.duartqx.ddql.sql.dml.OnConflict delegate;
+  private final io.github.duartqx.ddql.sql.OnConflict delegate;
 
-  OnConflictImpl(io.github.duartqx.ddql.sql.dml.OnConflict delegate) {
+  OnConflictImpl(io.github.duartqx.ddql.sql.OnConflict delegate) {
     this.delegate = delegate;
   }
 

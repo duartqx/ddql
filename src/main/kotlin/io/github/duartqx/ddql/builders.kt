@@ -1,10 +1,9 @@
 package io.github.duartqx.ddql
 
-import io.github.duartqx.ddql.interfaces.Statement
+import io.github.duartqx.ddql.sql.Delete
+import io.github.duartqx.ddql.sql.Insert
 import io.github.duartqx.ddql.sql.Select
-import io.github.duartqx.ddql.sql.dml.Delete
-import io.github.duartqx.ddql.sql.dml.Insert
-import io.github.duartqx.ddql.sql.dml.Update
+import io.github.duartqx.ddql.sql.Update
 
 public fun stmt(block: () -> Statement): String = block().toStatementString()
 

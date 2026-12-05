@@ -1,4 +1,4 @@
-package io.github.duartqx.ddql.interfaces
+package io.github.duartqx.ddql
 
 public interface Statement {
   public fun toStatementString(): String

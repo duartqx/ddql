@@ -1,17 +1,13 @@
 package io.github.duartqx.ddql.sql
 
-import io.github.duartqx.ddql.expr.As.`as`
-import io.github.duartqx.ddql.expr.Eq.eq
-import io.github.duartqx.ddql.expr.Filter.filter
-import io.github.duartqx.ddql.expr.Gt.gt
-import io.github.duartqx.ddql.expr.Neq.neq
-import io.github.duartqx.ddql.expr.case
-import io.github.duartqx.ddql.expr.distinct
-import io.github.duartqx.ddql.expr.exists
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.sql.As.`as`
+import io.github.duartqx.ddql.sql.Eq.eq
+import io.github.duartqx.ddql.sql.Filter.filter
+import io.github.duartqx.ddql.sql.Gt.gt
+import io.github.duartqx.ddql.sql.Neq.neq
 import io.github.duartqx.ddql.sql.Over.over
-import io.github.duartqx.ddql.sql.dml.values
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 

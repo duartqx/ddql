@@ -1,26 +1,26 @@
 package io.github.duartqx.ddql;
 
-import io.github.duartqx.ddql.expr.AtTimeZone;
-import io.github.duartqx.ddql.expr.Between;
-import io.github.duartqx.ddql.expr.Bound;
-import io.github.duartqx.ddql.expr.BoundKt;
-import io.github.duartqx.ddql.expr.Cast;
-import io.github.duartqx.ddql.expr.Collate;
-import io.github.duartqx.ddql.expr.Distinct;
-import io.github.duartqx.ddql.expr.Eq;
-import io.github.duartqx.ddql.expr.Expr;
-import io.github.duartqx.ddql.expr.Gt;
-import io.github.duartqx.ddql.expr.Gte;
-import io.github.duartqx.ddql.expr.In;
-import io.github.duartqx.ddql.expr.Like;
-import io.github.duartqx.ddql.expr.Lt;
-import io.github.duartqx.ddql.expr.Lte;
-import io.github.duartqx.ddql.expr.Neq;
-import io.github.duartqx.ddql.expr.Null;
-import io.github.duartqx.ddql.expr.PredicatesKt;
-import io.github.duartqx.ddql.expr.Quantifier;
-import io.github.duartqx.ddql.expr.Where;
-import io.github.duartqx.ddql.expr.WhereKt;
+import io.github.duartqx.ddql.sql.AtTimeZone;
+import io.github.duartqx.ddql.sql.Between;
+import io.github.duartqx.ddql.sql.Bound;
+import io.github.duartqx.ddql.sql.BoundKt;
+import io.github.duartqx.ddql.sql.Cast;
+import io.github.duartqx.ddql.sql.Collate;
+import io.github.duartqx.ddql.sql.Distinct;
+import io.github.duartqx.ddql.sql.Eq;
+import io.github.duartqx.ddql.sql.Expr;
+import io.github.duartqx.ddql.sql.ExprKt;
+import io.github.duartqx.ddql.sql.Gt;
+import io.github.duartqx.ddql.sql.Gte;
+import io.github.duartqx.ddql.sql.In;
+import io.github.duartqx.ddql.sql.Like;
+import io.github.duartqx.ddql.sql.Lt;
+import io.github.duartqx.ddql.sql.Lte;
+import io.github.duartqx.ddql.sql.Neq;
+import io.github.duartqx.ddql.sql.Null;
+import io.github.duartqx.ddql.sql.Quantifier;
+import io.github.duartqx.ddql.sql.Where;
+import io.github.duartqx.ddql.sql.WhereKt;
 
 public final class Predicates {
   private Predicates() {}
@@ -158,15 +158,15 @@ public final class Predicates {
   }
 
   public static Quantifier any(Object target) {
-    return PredicatesKt.any(target);
+    return ExprKt.any(target);
   }
 
   public static Quantifier all(Object target) {
-    return PredicatesKt.all(target);
+    return ExprKt.all(target);
   }
 
   public static Quantifier some(Object target) {
-    return PredicatesKt.some(target);
+    return ExprKt.some(target);
   }
 
   public static Bound bind(Object column, Object value) {

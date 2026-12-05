@@ -1,9 +1,9 @@
 package io.github.duartqx.ddql.sql
 
-import io.github.duartqx.ddql.expr.As.`as`
-import io.github.duartqx.ddql.expr.Eq.eq
-import io.github.duartqx.ddql.expr.Neq.neq
 import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.sql.As.`as`
+import io.github.duartqx.ddql.sql.Eq.eq
+import io.github.duartqx.ddql.sql.Neq.neq
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 

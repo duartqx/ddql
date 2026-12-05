@@ -1,15 +1,14 @@
 package io.github.duartqx.ddql;
 
-import io.github.duartqx.ddql.expr.Expr;
-import io.github.duartqx.ddql.interfaces.Statement;
+import io.github.duartqx.ddql.sql.Delete;
+import io.github.duartqx.ddql.sql.Expr;
 import io.github.duartqx.ddql.sql.FrameBound;
+import io.github.duartqx.ddql.sql.Insert;
 import io.github.duartqx.ddql.sql.NamedWindow;
 import io.github.duartqx.ddql.sql.Over;
 import io.github.duartqx.ddql.sql.Select;
+import io.github.duartqx.ddql.sql.Update;
 import io.github.duartqx.ddql.sql.WindowKt;
-import io.github.duartqx.ddql.sql.dml.Delete;
-import io.github.duartqx.ddql.sql.dml.Insert;
-import io.github.duartqx.ddql.sql.dml.Update;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import kotlin.Unit;

@@ -1,8 +1,7 @@
-package io.github.duartqx.ddql.sql.dml
+package io.github.duartqx.ddql.sql
 
 import io.github.duartqx.ddql.DdqlConfig
-import io.github.duartqx.ddql.expr.Expr
-import io.github.duartqx.ddql.interfaces.Statement
+import io.github.duartqx.ddql.Statement
 
 public class Dml {
   public fun insert(): Insert = Insert()

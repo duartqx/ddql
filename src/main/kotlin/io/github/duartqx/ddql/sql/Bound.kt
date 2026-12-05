@@ -1,4 +1,4 @@
-package io.github.duartqx.ddql.expr
+package io.github.duartqx.ddql.sql
 
 /**
  * Represents a column paired with the value it is compared against.
