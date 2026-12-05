@@ -1,0 +1,49 @@
+package io.github.duartqx.ddql.expr
+
+import io.github.duartqx.ddql.interfaces.Statement
+
+/**
+ * Represents a condition together with the values it binds.
+ *
+ * @property expr The condition expression.
+ * @property params The values bound by [expr], keyed by parameter name.
+ * @constructor Creates a condition from an expression and its bindings.
+ */
+public class Where(
+    public val expr: Expr,
+    public val params: Map<String, Any?> = emptyMap(),
+) : Statement {
+  override fun toStatementString(): String = expr.toStatementString()
+
+  /**
+   * Combines this condition with another using SQL `AND`.
+   *
+   * @param other The condition to combine with.
+   * @return A new condition holding both expressions and their bindings.
+   * @throws IllegalArgumentException if both conditions bind the same parameter name.
+   */
+  public infix fun and(other: Where): Where = combine(other, expr and other.expr)
+
+  internal fun combine(other: Where, expr: Expr): Where {
+    val shared = params.keys intersect other.params.keys
+
+    require(shared.isEmpty()) { "Two conditions bind the same parameter: $shared" }
+
+    return Where(expr, params + other.params)
+  }
+}
+
+/**
+ * Combines two optional conditions using SQL `OR`.
+ *
+ * A `null` side is skipped, so an OR group is built from optional parts.
+ *
+ * @param other The optional condition to combine with.
+ * @return The combined condition, or `null` when both sides are `null`.
+ */
+public infix fun Where?.or(other: Where?): Where? =
+    when {
+      this == null -> other
+      other == null -> this
+      else -> this.combine(other, this.expr or other.expr)
+    }
