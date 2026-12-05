@@ -41,6 +41,28 @@ select id, name as user_name from users where id = :id
 
 Every statement builder implements `Statement`. Call `toStatementString()` on a builder, or wrap the builder in `stmt { ... }` to get a string.
 
+### Java
+
+`Ddql` holds the static entry points and `Predicates` holds the comparison helpers. A statement block is a `java.util.function.Consumer`, so a builder opens with a lambda and the call returns the builder.
+
+```java
+import io.github.duartqx.ddql.Ddql;
+import io.github.duartqx.ddql.Predicates;
+
+String sql = Ddql.stmt(() ->
+    Ddql.select(
+        s -> s.from("users").where(Predicates.eq("id")),
+        "id", Predicates.as("name", "user_name")));
+```
+
+`sql` contains:
+
+```sql
+select id, name as user_name from users where id = :id
+```
+
+`Ddql.orderBy`, `Ddql.onConflict`, `Ddql.window`, and `Ddql.over` take the block for the clause they build. `Ddql.unboundedPreceding`, `Ddql.unboundedFollowing`, `Ddql.currentRow`, `Ddql.preceding`, and `Ddql.following` build the frame bounds. `ddql-hibernate` resolves Kotlin property references, so the module has no Java API.
+
 ### Joins
 
 ```kotlin
