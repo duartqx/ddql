@@ -90,4 +90,5 @@ signing {
 configure<com.diffplug.gradle.spotless.SpotlessExtension> {
     kotlin { ktfmt() }
     kotlinGradle { ktlint() }
+    java { googleJavaFormat() }
 }
