@@ -82,6 +82,30 @@ public final class Select implements Statement {
     return this;
   }
 
+  public SetOperation union(Statement statement) {
+    return new SetOperation(io.github.duartqx.ddql.sql.SelectKt.union(delegate, statement));
+  }
+
+  public SetOperation unionAll(Statement statement) {
+    return new SetOperation(io.github.duartqx.ddql.sql.SelectKt.unionAll(delegate, statement));
+  }
+
+  public SetOperation intersect(Statement statement) {
+    return new SetOperation(io.github.duartqx.ddql.sql.SelectKt.intersect(delegate, statement));
+  }
+
+  public SetOperation intersectAll(Statement statement) {
+    return new SetOperation(io.github.duartqx.ddql.sql.SelectKt.intersectAll(delegate, statement));
+  }
+
+  public SetOperation except(Statement statement) {
+    return new SetOperation(io.github.duartqx.ddql.sql.SelectKt.except(delegate, statement));
+  }
+
+  public SetOperation exceptAll(Statement statement) {
+    return new SetOperation(io.github.duartqx.ddql.sql.SelectKt.exceptAll(delegate, statement));
+  }
+
   @Override
   public String toStatementString() {
     return delegate.toStatementString();

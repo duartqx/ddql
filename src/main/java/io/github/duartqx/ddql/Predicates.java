@@ -169,6 +169,10 @@ public final class Predicates {
     return ExprKt.some(target);
   }
 
+  public static boolean isIdentifier(String name) {
+    return ExprKt.isIdentifier(name);
+  }
+
   public static Bound bind(Object column, Object value) {
     return BoundKt.bind(sql(column), value);
   }
