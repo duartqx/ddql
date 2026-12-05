@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     kotlin("jvm") version "2.4.21"
     `java-library`
@@ -22,12 +24,16 @@ dependencies {
 kotlin {
     jvmToolchain(25)
     explicitApi()
+
+    compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
 }
 
 java {
     withSourcesJar()
     withJavadocJar()
 }
+
+tasks.withType<JavaCompile>().configureEach { options.release.set(17) }
 
 tasks.test {
     useJUnitPlatform()
