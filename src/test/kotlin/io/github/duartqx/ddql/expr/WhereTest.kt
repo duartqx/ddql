@@ -1,0 +1,102 @@
+package io.github.duartqx.ddql.expr
+
+import io.github.duartqx.ddql.delete
+import io.github.duartqx.ddql.expr.Eq.eq
+import io.github.duartqx.ddql.expr.Gte.gte
+import io.github.duartqx.ddql.expr.Null.isNull
+import io.github.duartqx.ddql.fixtures.assertStatementEquals
+import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.sql.inner
+import io.github.duartqx.ddql.update
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+
+class WhereTest {
+  @Test
+  fun `where renders its expression`() {
+    assertStatementEquals("deleted_at is null", Where("deleted_at".isNull()))
+  }
+
+  @Test
+  fun `where binds no params by default`() {
+    assertEquals(emptyMap(), Where("deleted_at".isNull()).params)
+  }
+
+  @Test
+  fun `and merges the params of both conditions`() {
+    val where =
+        Where(eq("status"), mapOf("status" to "PAID")) and
+            Where(gte("created_at"), mapOf("created_at" to "2024-01-01"))
+
+    assertStatementEquals("(status = :status and created_at >= :created_at)", where)
+    assertEquals(mapOf("status" to "PAID", "created_at" to "2024-01-01"), where.params)
+  }
+
+  @Test
+  fun `and rejects a parameter bound twice`() {
+    assertFailsWith<IllegalArgumentException> {
+      Where(eq("id"), mapOf("id" to 1)) and Where(eq("id"), mapOf("id" to 2))
+    }
+  }
+
+  @Test
+  fun `or skips a null side`() {
+    val where = Where(eq("id"), mapOf("id" to 1))
+
+    assertNull((null as Where?) or null)
+    assertStatementEquals("id = :id", (where or null)!!)
+    assertStatementEquals("id = :id", (null or where)!!)
+  }
+
+  @Test
+  fun `or merges the params of both conditions`() {
+    val where =
+        Where(eq("status"), mapOf("status" to "PAID")) or Where(eq("tag_id"), mapOf("tag_id" to 1))
+
+    assertStatementEquals("(status = :status or tag_id = :tag_id)", where!!)
+    assertEquals(mapOf("status" to "PAID", "tag_id" to 1), where.params)
+  }
+
+  @Test
+  fun `select takes a where`() {
+    assertStatementEquals(
+        "select * from users where deleted_at is null",
+        select {
+          from("users")
+          where(Where("deleted_at".isNull()))
+        },
+    )
+  }
+
+  @Test
+  fun `update takes a where`() {
+    assertStatementEquals(
+        "update users set name = :name where id = :id",
+        update("users") {
+          set("name", ":name")
+          where(Where(eq("id"), mapOf("id" to 1)))
+        },
+    )
+  }
+
+  @Test
+  fun `delete takes a where`() {
+    assertStatementEquals(
+        "delete from users where id = :id",
+        delete("users") { where(Where(eq("id"), mapOf("id" to 1))) },
+    )
+  }
+
+  @Test
+  fun `join takes a where`() {
+    assertStatementEquals(
+        "select * from users join posts on users.id = posts.user_id",
+        select {
+          from("users")
+          join(inner("posts") on Where("users.id" eq "posts.user_id"))
+        },
+    )
+  }
+}
