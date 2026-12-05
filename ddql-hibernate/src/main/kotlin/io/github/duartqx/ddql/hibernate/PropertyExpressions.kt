@@ -1,6 +1,7 @@
 package io.github.duartqx.ddql.hibernate
 
 import io.github.duartqx.ddql.DdqlConfig
+import io.github.duartqx.ddql.expr.Bound
 import io.github.duartqx.ddql.expr.Expr
 import io.github.duartqx.ddql.interfaces.Statement
 import kotlin.reflect.KProperty1
@@ -11,6 +12,14 @@ public infix fun <T : Any> KProperty1<T, *>.`as`(alias: Any): Pair<Any, Any> = t
 /** Creates an alias for a property whose value is a statement. */
 public infix fun <T : Any> KProperty1<T, *>.`as`(statement: Statement): Pair<Any, Statement> =
     this to statement
+
+/** Binds a value to a property, naming the parameter after the column. */
+public fun <T : Any> KProperty1<T, *>.bind(value: Any?): Bound =
+    Bound(Expr(this), requiredParameter(this).removePrefix(":"), value)
+
+/** Binds a value to a property under an explicit parameter name. */
+public fun <T : Any> KProperty1<T, *>.bind(param: String, value: Any?): Bound =
+    Bound(Expr(this), param, value)
 
 /** Compares a property with a value or expression using `=`. */
 public infix fun <T : Any> KProperty1<T, *>.eq(param: Any): Expr =
