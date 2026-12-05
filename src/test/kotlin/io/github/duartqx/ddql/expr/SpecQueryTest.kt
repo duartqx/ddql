@@ -69,10 +69,10 @@ class SpecQueryTest {
           "e.enclosure_id" `as` "enclosureId",
           "f.state" `as` "status",
       ) {
-        from("zoo_visits" `as` pt)
-        join(inner("zoo_feedings" `as` f) on ("f.visit_id" eq "pt.id"))
-        join(inner("zoo_keepers" `as` k) on ("k.id" eq "f.keeper_id"))
-        join(inner("zoo_enclosures" `as` e) on ("e.id" eq "pt.enclosure_id"))
+        from("visits" `as` pt)
+        join(inner("feedings" `as` f) on ("f.visit_id" eq "pt.id"))
+        join(inner("keepers" `as` k) on ("k.id" eq "f.keeper_id"))
+        join(inner("enclosures" `as` e) on ("e.id" eq "pt.enclosure_id"))
         where(condition)
         orderBy { desc("f.created_at") }
         limit(50)
@@ -82,10 +82,10 @@ class SpecQueryTest {
 
     assertEquals(
         "select f.feeding_id as id, e.enclosure_id as enclosureId, f.state as status " +
-            "from zoo_visits as pt " +
-            "join zoo_feedings as f on f.visit_id = pt.id " +
-            "join zoo_keepers as k on k.id = f.keeper_id " +
-            "join zoo_enclosures as e on e.id = pt.enclosure_id " +
+            "from visits as pt " +
+            "join feedings as f on f.visit_id = pt.id " +
+            "join keepers as k on k.id = f.keeper_id " +
+            "join enclosures as e on e.id = pt.enclosure_id " +
             "where $CONDITION order by f.created_at desc limit 50 offset 100",
         sql,
     )
