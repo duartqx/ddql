@@ -1,9 +1,8 @@
 package io.github.duartqx.ddql.sql
 
-import io.github.duartqx.ddql.expr.Expr
-import io.github.duartqx.ddql.interfaces.JoinStatement
-import io.github.duartqx.ddql.interfaces.OrderStatement
-import io.github.duartqx.ddql.interfaces.Statement
+import io.github.duartqx.ddql.JoinStatement
+import io.github.duartqx.ddql.OrderStatement
+import io.github.duartqx.ddql.Statement
 
 /**
  * Builds SQL SELECT statements using a fluent Kotlin DSL.
@@ -197,3 +196,321 @@ public open class Select(vararg columns: Any) : Statement {
 @JvmName("orderByMutableListToStatementString")
 internal fun MutableList<OrderStatement>.toStatementString(): String =
     joinToString(", ", prefix = "order by ", transform = OrderStatement::toOrderString)
+
+/**
+ * Renders a FROM item.
+ *
+ * A query statement is wrapped in parentheses so it can carry an alias. A statement that is already
+ * a FROM item renders as is.
+ */
+internal fun renderTarget(target: Any): String =
+    when {
+      target is Lateral -> target.toStatementString()
+      target is Statement -> "(${target.toStatementString()})"
+      target is Pair<*, *> && target.first is Statement ->
+          "(${Expr(target.first)}) as ${Expr(target.second)}"
+      else -> "${Expr(target)}"
+    }
+
+/** Represents a standalone SQL `TABLE` statement. */
+public class Table(target: Any) : Statement {
+  private val table = Expr(target)
+
+  override fun toString(): String = "table $table"
+
+  override fun toStatementString(): String = toString()
+}
+
+/** Creates a standalone `TABLE` statement from a table name or expression. */
+public fun table(target: Any): Table = Table(target)
+
+/**
+ * Represents a SQL LATERAL subquery used as a FROM source.
+ *
+ * @property target The lateral subquery or expression, optionally aliased.
+ */
+public class Lateral(public val target: Any) : Statement {
+
+  /** Builds the LATERAL FROM item. */
+  override fun toStatementString(): String = "lateral ${renderTarget(target)}"
+
+  override fun toString(): String = toStatementString()
+}
+
+/**
+ * Creates a LATERAL subquery for use in a FROM clause.
+ *
+ * Example:
+ * ```kotlin
+ * from(lateral(select("id") { from("orders") } `as` "o"))
+ * ```
+ *
+ * @param target The lateral subquery or expression, optionally aliased.
+ * @return A [Lateral] from item.
+ */
+public fun lateral(target: Any): Lateral = Lateral(target)
+
+/**
+ * Represents a SQL DISTINCT or DISTINCT ON selection.
+ *
+ * @param target The selected expression.
+ */
+public class Distinct(private val target: Any) : Statement {
+  private var onExpressions: List<Any>? = null
+
+  /** Adds a single DISTINCT ON expression. */
+  public infix fun on(expression: Any): Distinct = apply {
+    onExpressions = listOf(expression)
+  }
+
+  /**
+   * Adds DISTINCT ON expressions.
+   *
+   * @param expressions The expressions that define distinct rows.
+   * @return This selection.
+   */
+  public fun on(vararg expressions: Any): Distinct = apply {
+    require(expressions.isNotEmpty()) { "distinct on requires at least one expression" }
+    onExpressions = expressions.toList()
+  }
+
+  /** Returns the DISTINCT or DISTINCT ON expression. */
+  override fun toString(): String {
+    val expressions = onExpressions
+    return if (expressions == null) {
+      "distinct ${Expr(target)}"
+    } else {
+      "distinct on (${expressions.joinToString(", ") { Expr(it) }}) ${Expr(target)}"
+    }
+  }
+
+  /** Returns the DISTINCT or DISTINCT ON expression as a statement. */
+  override fun toStatementString(): String = toString()
+
+  /**
+   * Provides SQL DISTINCT FROM comparison operators.
+   *
+   * Unlike regular equality operators, these operators treat NULL as a comparable value, following
+   * SQL's NULL-safe comparison semantics.
+   */
+  public companion object {
+    private fun isDistinctFrom(target: Any, other: Any): Expr =
+        Expr("${Expr(target)} is distinct from ${Expr(other)}")
+
+    private fun isNotDistinctFrom(target: Any, other: Any): Expr =
+        Expr("${Expr(target)} is not distinct from ${Expr(other)}")
+
+    /**
+     * Checks whether this expression is distinct from another expression.
+     *
+     * NULL is treated as a comparable value.
+     *
+     * @param left The value or expression to compare against.
+     * @return A `IS DISTINCT FROM` expression.
+     */
+    public infix fun String.isDistinctFrom(left: Any): Expr = isDistinctFrom(this, left)
+
+    /** Checks whether this expression is distinct from another expression. */
+    public infix fun Expr.isDistinctFrom(left: Any): Expr = isDistinctFrom(this, left)
+
+    /**
+     * Checks whether this expression is not distinct from another expression.
+     *
+     * NULL is treated as a comparable value.
+     *
+     * @param left The value or expression to compare against.
+     * @return A `IS NOT DISTINCT FROM` expression.
+     */
+    public infix fun String.isNotDistinctFrom(left: Any): Expr = isNotDistinctFrom(this, left)
+
+    /** Checks whether this expression is not distinct from another expression. */
+    public infix fun Expr.isNotDistinctFrom(left: Any): Expr = isNotDistinctFrom(this, left)
+
+    /**
+     * Checks whether this column is not distinct from the named parameter of the same name.
+     *
+     * NULL is treated as a comparable value.
+     *
+     * @return A `IS NOT DISTINCT FROM` expression.
+     */
+    public fun String.isNotDistinctFrom(): Expr = isNotDistinctFrom(this, namedParam(this))
+
+    /** Checks whether this expression is not distinct from its named parameter of the same name. */
+    public fun Expr.isNotDistinctFrom(): Expr = isNotDistinctFrom(this, namedParam(this))
+
+    /** Creates an `IS DISTINCT FROM` comparison using a named parameter. */
+    public fun isDistinctFrom(right: Any): Expr = isDistinctFrom(right, namedParam(right))
+
+    /** Creates an `IS NOT DISTINCT FROM` comparison using a named parameter. */
+    public fun isNotDistinctFrom(right: Any): Expr = isNotDistinctFrom(right, namedParam(right))
+  }
+}
+
+/** Applies SQL DISTINCT to an expression. */
+public fun distinct(expr: Any): Distinct = Distinct(expr)
+
+/** A grouping expression for a SQL GROUP BY clause. */
+public class GroupingExpression internal constructor(private val sql: String) : Statement {
+  override fun toString(): String = sql
+
+  override fun toStatementString(): String = sql
+}
+
+/** Creates a GROUPING SETS expression from one or more sets. */
+public fun groupingSets(vararg sets: Collection<*>): GroupingExpression {
+  require(sets.isNotEmpty()) { "grouping sets requires at least one set" }
+
+  val renderedSets = sets.joinToString(", ") { set -> "(${set.joinToString(", ") { Expr(it) }})" }
+  return GroupingExpression("grouping sets ($renderedSets)")
+}
+
+/** Creates a ROLLUP expression over the given columns or expressions. */
+public fun rollup(vararg expressions: Any): GroupingExpression {
+  require(expressions.isNotEmpty()) { "rollup requires at least one expression" }
+
+  return GroupingExpression("rollup (${expressions.joinToString(", ") { Expr(it) }})")
+}
+
+/** Creates a CUBE expression over the given columns or expressions. */
+public fun cube(vararg expressions: Any): GroupingExpression {
+  require(expressions.isNotEmpty()) { "cube requires at least one expression" }
+
+  return GroupingExpression("cube (${expressions.joinToString(", ") { Expr(it) }})")
+}
+
+/**
+ * Combines two statements with a SQL set operation.
+ *
+ * Each branch is wrapped in parentheses. Ordering and row limits apply to the combined result.
+ */
+public class SetOperation
+internal constructor(
+    private val left: Statement,
+    private val operator: String,
+    private val right: Statement,
+) : Statement {
+  private val orderBys = mutableListOf<OrderStatement>()
+  private var limitClause = ""
+  private var offsetClause = ""
+
+  /** Adds an ORDER BY clause to the combined result. */
+  public fun orderBy(builder: OrderBy.() -> Unit): SetOperation = apply {
+    orderBys.add(OrderBy().apply(builder))
+  }
+
+  /** Limits the number of rows returned by the combined result. */
+  public fun limit(count: Any): SetOperation = apply {
+    limitClause = "limit ${Expr(count)}"
+  }
+
+  /** Skips the given number of rows in the combined result. */
+  public fun offset(count: Any): SetOperation = apply {
+    offsetClause = "offset ${Expr(count)}"
+  }
+
+  override fun toString(): String = buildList {
+    add("(${left.toStatementString()}) $operator (${right.toStatementString()})")
+    if (orderBys.isNotEmpty()) add(orderBys.toStatementString())
+    add(limitClause)
+    add(offsetClause)
+  }
+      .filter(String::isNotEmpty)
+      .joinToString(" ")
+
+  override fun toStatementString(): String = toString()
+}
+
+/** Combines two statements with SQL `UNION`. */
+public infix fun Statement.union(other: Statement): SetOperation =
+    SetOperation(this, "union", other)
+
+/** Combines two statements with SQL `UNION ALL`. */
+public infix fun Statement.unionAll(other: Statement): SetOperation =
+    SetOperation(this, "union all", other)
+
+/** Combines two statements with SQL `INTERSECT`. */
+public infix fun Statement.intersect(other: Statement): SetOperation =
+    SetOperation(this, "intersect", other)
+
+/** Combines two statements with SQL `INTERSECT ALL`. */
+public infix fun Statement.intersectAll(other: Statement): SetOperation =
+    SetOperation(this, "intersect all", other)
+
+/** Combines two statements with SQL `EXCEPT`. */
+public infix fun Statement.except(other: Statement): SetOperation =
+    SetOperation(this, "except", other)
+
+/** Combines two statements with SQL `EXCEPT ALL`. */
+public infix fun Statement.exceptAll(other: Statement): SetOperation =
+    SetOperation(this, "except all", other)
+
+/**
+ * Builds a SQL row locking clause.
+ *
+ * @property strength The lock strength, such as `update` or `share`.
+ */
+public class Lock internal constructor(private val strength: String) : Statement {
+  private var waitClause: String? = null
+
+  /** Fails the statement when a requested row is already locked. */
+  public fun nowait(): Lock = apply {
+    check(waitClause == null) { "row lock cannot combine nowait and skip locked" }
+    waitClause = "nowait"
+  }
+
+  /** Skips rows that are already locked. */
+  public fun skipLocked(): Lock = apply {
+    check(waitClause == null) { "row lock cannot combine nowait and skip locked" }
+    waitClause = "skip locked"
+  }
+
+  /** Returns the row locking clause. */
+  override fun toString(): String = buildString {
+    append("for $strength")
+    waitClause?.let { append(" $it") }
+  }
+
+  /** Returns the row locking clause as a statement. */
+  override fun toStatementString(): String = toString()
+}
+
+/** Creates a `FOR UPDATE` row lock. */
+public fun forUpdate(): Lock = Lock("update")
+
+/** Creates a `FOR NO KEY UPDATE` row lock. */
+public fun forNoKeyUpdate(): Lock = Lock("no key update")
+
+/** Creates a `FOR SHARE` row lock. */
+public fun forShare(): Lock = Lock("share")
+
+/** Creates a `FOR KEY SHARE` row lock. */
+public fun forKeyShare(): Lock = Lock("key share")
+
+/** Builds a SQL FETCH clause with FIRST or NEXT and its row limit. */
+public class Fetch internal constructor(private val direction: String, count: Any) : Statement {
+  private val count = Expr(count)
+  private var tieClause: String? = null
+
+  public fun only(): Fetch = apply {
+    check(tieClause == null) { "fetch cannot combine only and with ties" }
+    tieClause = "only"
+  }
+
+  public fun withTies(): Fetch = apply {
+    check(tieClause == null) { "fetch cannot combine only and with ties" }
+    tieClause = "with ties"
+  }
+
+  override fun toString(): String {
+    val ties = requireNotNull(tieClause) { "fetch requires only or with ties" }
+    return "fetch $direction $count rows $ties"
+  }
+
+  override fun toStatementString(): String = toString()
+}
+
+/** Creates a FETCH FIRST clause for the given row count. */
+public fun first(count: Any): Fetch = Fetch("first", count)
+
+/** Creates a FETCH NEXT clause for the given row count. */
+public fun next(count: Any): Fetch = Fetch("next", count)

@@ -1,7 +1,6 @@
 package io.github.duartqx.ddql.sql
 
-import io.github.duartqx.ddql.expr.Expr
-import io.github.duartqx.ddql.interfaces.Statement
+import io.github.duartqx.ddql.Statement
 
 /** Builds the contents of a SQL window specification. */
 public class Window : Statement {

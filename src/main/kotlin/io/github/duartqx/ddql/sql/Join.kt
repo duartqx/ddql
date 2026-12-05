@@ -1,7 +1,6 @@
 package io.github.duartqx.ddql.sql
 
-import io.github.duartqx.ddql.expr.Expr
-import io.github.duartqx.ddql.interfaces.JoinStatement
+import io.github.duartqx.ddql.JoinStatement
 
 /**
  * Represents a SQL JOIN clause that requires an ON condition.

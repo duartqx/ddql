@@ -1,13 +1,12 @@
-package io.github.duartqx.ddql.sql.dml
+package io.github.duartqx.ddql.sql
 
-import io.github.duartqx.ddql.expr.Cast.cast
-import io.github.duartqx.ddql.expr.Distinct.Companion.isNotDistinctFrom
-import io.github.duartqx.ddql.expr.Eq.eq
-import io.github.duartqx.ddql.expr.Null.isNull
-import io.github.duartqx.ddql.expr.exists
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.insert
 import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.sql.Cast.cast
+import io.github.duartqx.ddql.sql.Distinct.Companion.isNotDistinctFrom
+import io.github.duartqx.ddql.sql.Eq.eq
+import io.github.duartqx.ddql.sql.Null.isNull
 import io.github.duartqx.ddql.update
 import kotlin.test.Test
 

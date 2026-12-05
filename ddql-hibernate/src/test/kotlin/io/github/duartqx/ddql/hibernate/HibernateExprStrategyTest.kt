@@ -2,12 +2,12 @@ package io.github.duartqx.ddql.hibernate
 
 import io.github.duartqx.ddql.DdqlConfig
 import io.github.duartqx.ddql.delete
-import io.github.duartqx.ddql.expr.Expr
-import io.github.duartqx.ddql.expr.alias
-import io.github.duartqx.ddql.expr.eq
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.insert
 import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.sql.Expr
+import io.github.duartqx.ddql.sql.alias
+import io.github.duartqx.ddql.sql.eq
 import io.github.duartqx.ddql.stmt
 import io.github.duartqx.ddql.update
 import jakarta.persistence.Column

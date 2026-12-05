@@ -1,8 +1,8 @@
 package io.github.duartqx.ddql.hibernate
 
-import io.github.duartqx.ddql.expr.DefaultExprStrategy
-import io.github.duartqx.ddql.expr.ExprStrategy
-import io.github.duartqx.ddql.expr.isIdentifier
+import io.github.duartqx.ddql.sql.DefaultExprStrategy
+import io.github.duartqx.ddql.sql.ExprStrategy
+import io.github.duartqx.ddql.sql.isIdentifier
 import jakarta.persistence.Column
 import jakarta.persistence.Table
 import kotlin.jvm.java

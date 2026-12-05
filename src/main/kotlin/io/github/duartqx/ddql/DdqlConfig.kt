@@ -1,7 +1,7 @@
 package io.github.duartqx.ddql
 
-import io.github.duartqx.ddql.expr.DefaultExprStrategy
-import io.github.duartqx.ddql.expr.ExprStrategy
+import io.github.duartqx.ddql.sql.DefaultExprStrategy
+import io.github.duartqx.ddql.sql.ExprStrategy
 
 /**
  * Holds the global ddql configuration.

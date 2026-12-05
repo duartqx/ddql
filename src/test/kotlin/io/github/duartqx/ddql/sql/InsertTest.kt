@@ -1,10 +1,9 @@
-package io.github.duartqx.ddql.sql.dml
+package io.github.duartqx.ddql.sql
 
-import io.github.duartqx.ddql.expr.Eq.eq
-import io.github.duartqx.ddql.expr.Expr
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.insert
 import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.sql.Eq.eq
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 

@@ -1,8 +1,8 @@
-package io.github.duartqx.ddql.expr
+package io.github.duartqx.ddql.sql
 
-import io.github.duartqx.ddql.expr.As.`as`
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.sql.As.`as`
 import kotlin.test.Test
 
 class AliasTest {

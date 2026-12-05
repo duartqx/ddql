@@ -22,8 +22,8 @@ dependencies {
 ```kotlin
 import io.github.duartqx.ddql.select
 import io.github.duartqx.ddql.stmt
-import io.github.duartqx.ddql.expr.As.`as`
-import io.github.duartqx.ddql.expr.Eq.eq
+import io.github.duartqx.ddql.sql.As.`as`
+import io.github.duartqx.ddql.sql.Eq.eq
 
 val sql = stmt {
     select("id", "name" `as` "user_name") {
@@ -68,8 +68,8 @@ select id, name as user_name from users where id = :id
 ```kotlin
 import io.github.duartqx.ddql.select
 import io.github.duartqx.ddql.stmt
-import io.github.duartqx.ddql.expr.As.`as`
-import io.github.duartqx.ddql.expr.Eq.eq
+import io.github.duartqx.ddql.sql.As.`as`
+import io.github.duartqx.ddql.sql.Eq.eq
 import io.github.duartqx.ddql.sql.inner
 
 val sql = stmt {
@@ -92,8 +92,8 @@ select * from users as u join posts as p on p.user_id = u.id where u.id = :uid
 ```kotlin
 import io.github.duartqx.ddql.select
 import io.github.duartqx.ddql.stmt
-import io.github.duartqx.ddql.expr.As.`as`
-import io.github.duartqx.ddql.expr.Gt.gt
+import io.github.duartqx.ddql.sql.As.`as`
+import io.github.duartqx.ddql.sql.Gt.gt
 import io.github.duartqx.ddql.sql.with
 
 val sql = stmt {

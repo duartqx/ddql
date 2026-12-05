@@ -1,7 +1,5 @@
 package io.github.duartqx.ddql.sql
 
-import io.github.duartqx.ddql.expr.Expr
-
 private fun function(name: String, vararg arguments: Any): Expr =
     Expr("$name(${arguments.joinToString(", ") { Expr(it) }})")
 

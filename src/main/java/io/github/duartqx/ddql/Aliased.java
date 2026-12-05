@@ -1,6 +1,6 @@
 package io.github.duartqx.ddql;
 
-import io.github.duartqx.ddql.expr.Expr;
+import io.github.duartqx.ddql.sql.Expr;
 
 public final class Aliased {
   private final Object target;

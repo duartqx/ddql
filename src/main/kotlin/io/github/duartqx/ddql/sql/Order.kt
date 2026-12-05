@@ -1,8 +1,7 @@
 package io.github.duartqx.ddql.sql
 
-import io.github.duartqx.ddql.expr.Expr
-import io.github.duartqx.ddql.interfaces.OrderStatement
-import io.github.duartqx.ddql.interfaces.Statement
+import io.github.duartqx.ddql.OrderStatement
+import io.github.duartqx.ddql.Statement
 
 /**
  * Represents an ORDER BY expression with a target column or SQL expression.

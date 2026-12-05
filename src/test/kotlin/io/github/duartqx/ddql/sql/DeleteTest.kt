@@ -1,12 +1,10 @@
-package io.github.duartqx.ddql.sql.dml
+package io.github.duartqx.ddql.sql
 
 import io.github.duartqx.ddql.delete
-import io.github.duartqx.ddql.expr.As.`as`
-import io.github.duartqx.ddql.expr.Eq.eq
-import io.github.duartqx.ddql.expr.Expr
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.select
-import io.github.duartqx.ddql.sql.with
+import io.github.duartqx.ddql.sql.As.`as`
+import io.github.duartqx.ddql.sql.Eq.eq
 import kotlin.test.Test
 
 class DeleteTest {
