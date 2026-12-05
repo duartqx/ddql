@@ -2,6 +2,7 @@ package io.github.duartqx.ddql.hibernate
 
 import io.github.duartqx.ddql.expr.DefaultExprStrategy
 import io.github.duartqx.ddql.expr.ExprStrategy
+import io.github.duartqx.ddql.expr.isIdentifier
 import jakarta.persistence.Column
 import jakarta.persistence.Table
 import kotlin.jvm.java
@@ -38,7 +39,7 @@ public class HibernateExprStrategy(
     val declared = declaredColumnName(property)
     val name = declared ?: columnNamingStrategy.columnName(property.name)
 
-    require(identifier.matches(name)) { "Invalid column name: $name" }
+    require(isIdentifier(name)) { "Invalid column name: $name" }
 
     return name
   }
@@ -47,7 +48,7 @@ public class HibernateExprStrategy(
     val declared = entity.java.getAnnotation(Table::class.java)?.name?.takeIf(String::isNotEmpty)
     val name = declared ?: tableNamingStrategy.tableName(entity)
 
-    require(identifier.matches(name)) { "Invalid table name: $name" }
+    require(isIdentifier(name)) { "Invalid table name: $name" }
 
     return name
   }
@@ -58,8 +59,4 @@ public class HibernateExprStrategy(
               ?.getAnnotation(Column::class.java)
               ?.name
               ?.takeIf(String::isNotEmpty)
-
-  private companion object {
-    private val identifier = Regex("[A-Za-z_][A-Za-z0-9_]*")
-  }
 }
