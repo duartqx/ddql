@@ -1,7 +1,5 @@
 package io.github.duartqx.ddql.expr
 
-private val identifier = Regex("[A-Za-z_][A-Za-z0-9_]*")
-
 /**
  * Represents a column paired with the value it is compared against.
  *
@@ -17,7 +15,7 @@ public class Bound(
     public val value: Any?,
 ) {
   init {
-    require(identifier.matches(param)) { "Invalid parameter name: $param" }
+    require(isIdentifier(param)) { "Invalid parameter name: $param" }
   }
 
   /**
