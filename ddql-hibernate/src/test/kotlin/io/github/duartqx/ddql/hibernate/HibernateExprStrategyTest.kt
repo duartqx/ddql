@@ -3,6 +3,7 @@ package io.github.duartqx.ddql.hibernate
 import io.github.duartqx.ddql.DdqlConfig
 import io.github.duartqx.ddql.delete
 import io.github.duartqx.ddql.expr.Expr
+import io.github.duartqx.ddql.expr.alias
 import io.github.duartqx.ddql.expr.eq
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.insert
@@ -152,6 +153,11 @@ class HibernateExprStrategyTest {
   @Test
   fun `property bind takes an explicit parameter name`() {
     assertEquals("id = :user_id", eq(User::id.bind("user_id", 1)).toStatementString())
+  }
+
+  @Test
+  fun `alias qualifies a property`() {
+    assertEquals("c.id", alias("c")[User::id].toStatementString())
   }
 
   @Test
