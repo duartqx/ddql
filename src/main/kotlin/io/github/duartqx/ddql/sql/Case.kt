@@ -30,6 +30,16 @@ public class Case : Statement {
   public infix fun `else`(expr: Any): Case = apply { elseStatement = Expr(expr) }
 
   /**
+   * Defines the ELSE branch of the CASE expression.
+   *
+   * Java cannot name the `else` function, so this method carries the same behavior.
+   *
+   * @param expr The expression returned when none of the WHEN conditions match.
+   * @return This CASE expression.
+   */
+  public fun otherwise(expr: Any): Case = apply { elseStatement = Expr(expr) }
+
+  /**
    * Builds and returns the complete SQL CASE expression.
    *
    * @return The generated CASE expression.

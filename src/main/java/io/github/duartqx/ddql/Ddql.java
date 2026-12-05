@@ -1,10 +1,18 @@
 package io.github.duartqx.ddql;
 
+import io.github.duartqx.ddql.sql.Distinct;
+import io.github.duartqx.ddql.sql.Exists;
+import io.github.duartqx.ddql.sql.ExistsKt;
 import io.github.duartqx.ddql.sql.Expr;
 import io.github.duartqx.ddql.sql.FrameBound;
+import io.github.duartqx.ddql.sql.GroupingExpression;
+import io.github.duartqx.ddql.sql.Lateral;
 import io.github.duartqx.ddql.sql.NamedWindow;
 import io.github.duartqx.ddql.sql.Over;
+import io.github.duartqx.ddql.sql.SelectKt;
+import io.github.duartqx.ddql.sql.Table;
 import io.github.duartqx.ddql.sql.WindowKt;
+import java.util.Collection;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import kotlin.Unit;
@@ -83,6 +91,34 @@ public final class Ddql {
             });
 
     return Over.INSTANCE.over(expr(expression), window);
+  }
+
+  public static Table table(Object target) {
+    return SelectKt.table(target);
+  }
+
+  public static Lateral lateral(Object target) {
+    return SelectKt.lateral(target);
+  }
+
+  public static Distinct distinct(Object expression) {
+    return SelectKt.distinct(expression);
+  }
+
+  public static GroupingExpression rollup(Object... expressions) {
+    return SelectKt.rollup(expressions);
+  }
+
+  public static GroupingExpression cube(Object... expressions) {
+    return SelectKt.cube(expressions);
+  }
+
+  public static GroupingExpression groupingSets(Collection<?>... sets) {
+    return SelectKt.groupingSets(sets);
+  }
+
+  public static Exists exists(Statement statement) {
+    return ExistsKt.exists(statement);
   }
 
   public static FrameBound unboundedPreceding() {
