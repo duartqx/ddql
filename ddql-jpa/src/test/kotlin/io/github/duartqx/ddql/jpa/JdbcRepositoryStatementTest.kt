@@ -1,4 +1,4 @@
-package io.github.duartqx.ddql.hibernate
+package io.github.duartqx.ddql.jpa
 
 import io.github.duartqx.ddql.DdqlConfig
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
@@ -21,8 +21,8 @@ class JdbcRepositoryStatementTest {
   private val default = DdqlConfig.strategy
 
   @BeforeTest
-  fun installHibernateStrategy() {
-    DdqlConfig.strategy = HibernateExprStrategy()
+  fun installJpaStrategy() {
+    DdqlConfig.strategy = JpaExprStrategy()
   }
 
   @AfterTest

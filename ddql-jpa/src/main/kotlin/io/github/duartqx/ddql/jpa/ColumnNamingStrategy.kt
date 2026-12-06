@@ -1,4 +1,4 @@
-package io.github.duartqx.ddql.hibernate
+package io.github.duartqx.ddql.jpa
 
 /** Turns a Kotlin property name into a database column name. */
 public fun interface ColumnNamingStrategy {

@@ -57,8 +57,8 @@ publishing {
             from(components["java"])
 
             pom {
-                name.set("ddql-hibernate")
-                description.set("Hibernate table and column resolution for DDQL")
+                name.set("ddql-jpa")
+                description.set("JPA table and column resolution for DDQL")
                 url.set("https://github.com/duartqx/ddql")
 
                 licenses {

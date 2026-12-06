@@ -4,7 +4,7 @@ fmt:
 	@./gradlew spotlessApply -Pversion=$(VERSION)
 
 check:
-	@./gradlew spotlessCheck :test :ddql-hibernate:test -Pversion=$(VERSION) --rerun-tasks
+	@./gradlew spotlessCheck :test :ddql-jpa:test -Pversion=$(VERSION) --rerun-tasks
 
 build:
 	@./gradlew build -Pversion=$(VERSION)

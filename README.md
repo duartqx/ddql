@@ -69,7 +69,7 @@ Insert insert = Ddql.insert(i -> i.into("users").columns("email").values(":email
 insert.onConflict("email").doUpdate(u -> u.set("name", u.excluded("name")));
 ```
 
-`Ddql.over` builds an `over` clause from an expression and a window. `Ddql.unboundedPreceding`, `Ddql.unboundedFollowing`, `Ddql.currentRow`, `Ddql.preceding`, and `Ddql.following` build the frame bounds. `ddql-hibernate` resolves Kotlin property references, so the module has no Java API.
+`Ddql.over` builds an `over` clause from an expression and a window. `Ddql.unboundedPreceding`, `Ddql.unboundedFollowing`, `Ddql.currentRow`, `Ddql.preceding`, and `Ddql.following` build the frame bounds. `ddql-jpa` resolves Kotlin property references, so the module has no Java API.
 
 ### Joins
 
@@ -151,22 +151,22 @@ DDQL writes named placeholders such as `:id`. Helpers such as `eq("id")` add the
 
 Expressions reject SQL comments, semicolons, and raw single-quoted literals. DDQL throws `IllegalArgumentException` when it finds one of these forms. Use named placeholders for values.
 
-## Hibernate
+## JPA
 
-The optional `ddql-hibernate` module resolves entity classes to table names and Kotlin property references to column names.
+The optional `ddql-jpa` module resolves entity classes to table names and Kotlin property references to column names.
 
 ```kotlin
 dependencies {
-    implementation("io.github.duartqx:ddql-hibernate:<version>")
+    implementation("io.github.duartqx:ddql-jpa:<version>")
 }
 ```
 
 ```kotlin
 import io.github.duartqx.ddql.DdqlConfig
-import io.github.duartqx.ddql.hibernate.HibernateExprStrategy
-import io.github.duartqx.ddql.hibernate.eq
+import io.github.duartqx.ddql.jpa.JpaExprStrategy
+import io.github.duartqx.ddql.jpa.eq
 
-DdqlConfig.strategy = HibernateExprStrategy()
+DdqlConfig.strategy = JpaExprStrategy()
 
 val query = stmt {
     select(User::id) {
