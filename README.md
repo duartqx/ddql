@@ -41,36 +41,6 @@ select id, name as user_name from users where id = :id
 
 Every statement builder implements `Statement`. Call `toStatementString()` on a builder, or wrap the builder in `stmt { ... }` to get a string.
 
-### Java
-
-`Ddql` holds the static entry points and `Predicates` holds the comparison helpers. A statement block is a `java.util.function.Consumer`, so a builder opens with a lambda and the call returns the builder.
-
-```java
-import io.github.duartqx.ddql.Ddql;
-import io.github.duartqx.ddql.Predicates;
-
-String sql = Ddql.stmt(() ->
-    Ddql.select(
-        s -> s.from("users").where(Predicates.eq("id")),
-        "id", Predicates.as("name", "user_name")));
-```
-
-`sql` contains:
-
-```sql
-select id, name as user_name from users where id = :id
-```
-
-Each Java builder holds its clauses. `Select` has `from`, `join`, `where`, `groupBy`, `having`, `orderBy`, `limit`, `offset`, `fetch`, `lock`, and `window`. `Insert` has `into`, `columns`, `values`, `from`, `onConflict`, and `returning`.
-
-```java
-Insert insert = Ddql.insert(i -> i.into("users").columns("email").values(":email"));
-
-insert.onConflict("email").doUpdate(u -> u.set("name", u.excluded("name")));
-```
-
-`Ddql.over` builds an `over` clause from an expression and a window. `Ddql.unboundedPreceding`, `Ddql.unboundedFollowing`, `Ddql.currentRow`, `Ddql.preceding`, and `Ddql.following` build the frame bounds. `ddql-jpa` resolves Kotlin property references, so the module has no Java API.
-
 ### Joins
 
 ```kotlin
@@ -186,9 +156,28 @@ val insert = stmt {
 
 The strategy reads `@Table(name)` and `@Column(name)` when present. Otherwise it converts the class name to a pluralized snake_case table name and the property name to a snake_case column name. A property in a `values` call becomes its named parameter, such as `:created_at`. Pass a `TableNamingStrategy` or `ColumnNamingStrategy` to the constructor to change the conversion. `DdqlConfig.strategy` is global and belongs to startup.
 
-## Development
+## Java
 
-```bash
-./gradlew test
-./gradlew spotlessCheck
+`Ddql` holds the static entry points and `Predicates` holds the comparison helpers. A statement block is a `java.util.function.Consumer`, so a builder opens with a lambda and the call returns the builder.
+
+```java
+import io.github.duartqx.ddql.Ddql;
+import io.github.duartqx.ddql.Predicates;
+
+String sql = Ddql.stmt(() ->
+    Ddql.select(
+        s -> s.from("users").where(Predicates.eq("id")),
+        "id", Predicates.as("name", "user_name")));
+```
+
+`sql` contains:
+
+```sql
+select id, name as user_name from users where id = :id
+```
+
+```java
+Insert insert = Ddql.insert(i -> i.into("users").columns("email").values(":email"));
+
+insert.onConflict("email").doUpdate(u -> u.set("name", u.excluded("name")));
 ```
