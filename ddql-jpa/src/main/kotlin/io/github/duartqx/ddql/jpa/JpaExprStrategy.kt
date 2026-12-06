@@ -1,4 +1,4 @@
-package io.github.duartqx.ddql.hibernate
+package io.github.duartqx.ddql.jpa
 
 import io.github.duartqx.ddql.sql.DefaultExprStrategy
 import io.github.duartqx.ddql.sql.ExprStrategy
@@ -17,7 +17,7 @@ import kotlin.reflect.jvm.javaGetter
  * A name comes from `@Table(name)` or `@Column(name)` when present, otherwise from the matching
  * naming strategy. Every other value is resolved by [fallback].
  */
-public class HibernateExprStrategy(
+public class JpaExprStrategy(
     private val columnNamingStrategy: ColumnNamingStrategy = SnakeCaseColumnNamingStrategy,
     private val tableNamingStrategy: TableNamingStrategy = SnakeCaseTableNamingStrategy,
     private val fallback: ExprStrategy = DefaultExprStrategy,

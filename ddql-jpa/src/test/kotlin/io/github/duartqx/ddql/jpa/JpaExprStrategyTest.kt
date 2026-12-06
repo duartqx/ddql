@@ -1,4 +1,4 @@
-package io.github.duartqx.ddql.hibernate
+package io.github.duartqx.ddql.jpa
 
 import io.github.duartqx.ddql.DdqlConfig
 import io.github.duartqx.ddql.delete
@@ -44,12 +44,12 @@ private class InvalidColumn {
   @Column(name = "bad name") var value: String = ""
 }
 
-class HibernateExprStrategyTest {
+class JpaExprStrategyTest {
   private val default = DdqlConfig.strategy
 
   @BeforeTest
-  fun installHibernateStrategy() {
-    DdqlConfig.strategy = HibernateExprStrategy()
+  fun installJpaStrategy() {
+    DdqlConfig.strategy = JpaExprStrategy()
   }
 
   @AfterTest
@@ -80,7 +80,7 @@ class HibernateExprStrategyTest {
 
   @Test
   fun `naming strategy is configurable`() {
-    DdqlConfig.strategy = HibernateExprStrategy(ColumnNamingStrategy { name -> name.uppercase() })
+    DdqlConfig.strategy = JpaExprStrategy(ColumnNamingStrategy { name -> name.uppercase() })
 
     assertEquals("CREATEDAT", DdqlConfig.strategy.resolve(User::createdAt))
   }

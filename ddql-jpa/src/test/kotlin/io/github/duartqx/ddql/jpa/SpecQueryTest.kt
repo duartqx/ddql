@@ -1,4 +1,4 @@
-package io.github.duartqx.ddql.hibernate
+package io.github.duartqx.ddql.jpa
 
 import io.github.duartqx.ddql.DdqlConfig
 import io.github.duartqx.ddql.select
@@ -56,8 +56,8 @@ class SpecQueryTest {
   private val default = DdqlConfig.strategy
 
   @BeforeTest
-  fun installHibernateStrategy() {
-    DdqlConfig.strategy = HibernateExprStrategy()
+  fun installJpaStrategy() {
+    DdqlConfig.strategy = JpaExprStrategy()
   }
 
   @AfterTest

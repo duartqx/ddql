@@ -7,10 +7,10 @@
 - New `ExprStrategy` interface, e.g. `fun resolve(value: Any?): String`. `Expr` delegates to the configured strategy, then runs the existing `isSafe` check.
 - `DdqlConfig` singleton with the default strategy installed, so current users need no setup. Set it once at startup; document that it is global and must not change at runtime.
 - `DefaultExprStrategy` keeps today's behavior: `String`, `Statement`, `Pair<*, *>` aliases, and `toString()` fallback, split into small handlers for a cleaner pattern.
-- New `ddql-hibernate` artifact as a separate Gradle module, optional dependency; the core stays free of Hibernate and kotlin-reflect.
-- `HibernateExprStrategy` resolves `KProperty1<*, *>` to a column name: `@Column(name)` when present, otherwise a configurable naming strategy (snake_case default), so `MyEntity::myField` becomes `my_field`.
-- The Hibernate module adds `KProperty1` overloads for the DSL helpers: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `as`, `in`, `isNull`, `isDistinctFrom`, `orderBy`, `groupBy`, `returning`, `columns`.
-- Opt in with `DdqlConfig.strategy = HibernateExprStrategy(...)`. Every strategy output still passes `isSafe`; column names also get an identifier check.
+- New `ddql-jpa` artifact as a separate Gradle module, optional dependency; the core stays free of Hibernate and kotlin-reflect.
+- `JpaExprStrategy` resolves `KProperty1<*, *>` to a column name: `@Column(name)` when present, otherwise a configurable naming strategy (snake_case default), so `MyEntity::myField` becomes `my_field`.
+- The JPA module adds `KProperty1` overloads for the DSL helpers: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `as`, `in`, `isNull`, `isDistinctFrom`, `orderBy`, `groupBy`, `returning`, `columns`.
+- Opt in with `DdqlConfig.strategy = JpaExprStrategy(...)`. Every strategy output still passes `isSafe`; column names also get an identifier check.
 
 ## Set operations and recursive CTEs
 

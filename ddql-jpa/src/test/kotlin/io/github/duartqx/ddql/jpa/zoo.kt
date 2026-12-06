@@ -1,4 +1,4 @@
-package io.github.duartqx.ddql.hibernate
+package io.github.duartqx.ddql.jpa
 
 import jakarta.persistence.Column
 import jakarta.persistence.GeneratedValue
