@@ -8,7 +8,9 @@ import io.github.duartqx.ddql.sql.Filter.filter
 import io.github.duartqx.ddql.sql.Gt.gt
 import io.github.duartqx.ddql.sql.Neq.neq
 import io.github.duartqx.ddql.sql.Over.over
+import io.github.duartqx.ddql.stmt
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class SqlTest {
@@ -290,6 +292,56 @@ class SqlTest {
   }
 
   @Test
+  fun `cte names a select held in a local val`() {
+    assertEquals(
+        buildString {
+          append("with u as (select count(*) as user_count, name from users group by name) ")
+          append("select * from u where u.user_count > 100")
+        },
+        stmt {
+          val user_count =
+              select(count() `as` "user_count", "name") {
+                from("users")
+                groupBy("name")
+              }
+
+          with("u" `as` user_count) {
+            select {
+              from("u")
+              where("u.user_count" gt 100)
+            }
+          }
+        },
+    )
+  }
+
+  @Test
+  fun `cte name from an alias names the select held in a local val`() {
+    assertEquals(
+        buildString {
+          append("with u as (select count(*) as user_count, name from users group by name) ")
+          append("select * from u where u.user_count > 100")
+        },
+        stmt {
+          val user_count =
+              select(count() `as` "user_count", "name") {
+                from("users")
+                groupBy("name")
+              }
+
+          val u = alias("u")
+
+          with(u `as` user_count) {
+            select {
+              from(u.name)
+              where(u["user_count"] gt 100)
+            }
+          }
+        },
+    )
+  }
+
+  @Test
   fun `double cte select`() {
     assertStatementEquals(
         buildString {
@@ -340,6 +392,40 @@ class SqlTest {
             from("active_users" `as` "u")
             join(inner("user_posts" `as` "p") on ("p.user_id" eq "u.id"))
             where("p.total" gt 10)
+          }
+        },
+    )
+  }
+
+  @Test
+  fun `double cte with join using vals`() {
+    assertEquals(
+        buildString {
+          append("with active_users as (select id, name from users where active = true), ")
+          append("user_posts as (select user_id, count(*) as total from posts group by user_id) ")
+          append("select * from active_users as u ")
+          append("join user_posts as p on p.user_id = u.id ")
+          append("where p.total > 10")
+        },
+        stmt {
+          val active_users =
+              select("id", "name") {
+                from("users")
+                where("active" eq "true")
+              }
+
+          val user_posts =
+              select("user_id", "count(*)" `as` "total") {
+                from("posts")
+                groupBy("user_id")
+              }
+
+          with("active_users" `as` active_users, "user_posts" `as` user_posts) {
+            select {
+              from("active_users" `as` "u")
+              join(inner("user_posts" `as` "p") on ("p.user_id" eq "u.id"))
+              where("p.total" gt 10)
+            }
           }
         },
     )
