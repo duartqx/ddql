@@ -15,11 +15,11 @@ public infix fun <T : Any> KProperty1<T, *>.`as`(statement: Statement): Pair<Any
 
 /** Binds a value to a property, naming the parameter after the column. */
 public fun <T : Any> KProperty1<T, *>.bind(value: Any?): Bound =
-    Bound(Expr(this), requiredParameter(this).removePrefix(":"), value)
+    Bound(Expr(this), requiredParameter(this).removePrefix(":"), value, false)
 
 /** Binds a value to a property under an explicit parameter name. */
 public fun <T : Any> KProperty1<T, *>.bind(param: String, value: Any?): Bound =
-    Bound(Expr(this), param, value)
+    Bound(Expr(this), param, value, true)
 
 /** Compares a property with a value or expression using `=`. */
 public infix fun <T : Any> KProperty1<T, *>.eq(param: Any): Expr =

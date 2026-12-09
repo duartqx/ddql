@@ -28,19 +28,62 @@ class BoundTest {
   }
 
   @Test
+  fun `expr bind names the parameter after the qualified column`() {
+    val where = eq(Expr("c.status").bind("PAID"))
+
+    assertStatementEquals("c.status = :c_status", where)
+    assertEquals(mapOf("c_status" to "PAID"), where.params)
+  }
+
+  @Test
+  fun `a named bound keeps its name in every comparison`() {
+    val bound = Expr("c.status").bind("status", "PAID")
+
+    assertStatementEquals("c.status = :status", eq(bound))
+    assertStatementEquals("c.status != :status", neq(bound))
+    assertStatementEquals("c.status > :status", gt(bound))
+    assertStatementEquals("c.status >= :status", gte(bound))
+    assertStatementEquals("c.status < :status", lt(bound))
+    assertStatementEquals("c.status <= :status", lte(bound))
+  }
+
+  @Test
+  fun `a start and an end bound on one column bind two names`() {
+    val where =
+        gte(Expr("f.created_at").bind("2024-01-01")) and
+            lte(Expr("f.created_at").bind("2024-02-01"))
+
+    assertStatementEquals(
+        "(f.created_at >= :f_created_at_gte and f.created_at <= :f_created_at_lte)",
+        where,
+    )
+    assertEquals(
+        mapOf("f_created_at_gte" to "2024-01-01", "f_created_at_lte" to "2024-02-01"),
+        where.params,
+    )
+  }
+
+  @Test
+  fun `and rejects a name bound twice`() {
+    assertFailsWith<IllegalArgumentException> {
+      eq(Expr("c.status").bind("PAID")) and eq(Expr("c.status").bind("VOID"))
+    }
+  }
+
+  @Test
   fun `bind rejects a parameter name that is not an identifier`() {
     assertFailsWith<IllegalArgumentException> { "c.status".bind("c.status", "PAID") }
   }
 
   @Test
-  fun `comparisons render their operator`() {
+  fun `comparisons render their operator and suffix an unnamed parameter`() {
     val bound = "status".bind("PAID")
 
     assertStatementEquals("status = :status", eq(bound))
-    assertStatementEquals("status != :status", neq(bound))
-    assertStatementEquals("status > :status", gt(bound))
-    assertStatementEquals("status >= :status", gte(bound))
-    assertStatementEquals("status < :status", lt(bound))
-    assertStatementEquals("status <= :status", lte(bound))
+    assertStatementEquals("status != :status_neq", neq(bound))
+    assertStatementEquals("status > :status_gt", gt(bound))
+    assertStatementEquals("status >= :status_gte", gte(bound))
+    assertStatementEquals("status < :status_lt", lt(bound))
+    assertStatementEquals("status <= :status_lte", lte(bound))
   }
 }

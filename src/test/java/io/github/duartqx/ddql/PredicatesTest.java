@@ -46,7 +46,7 @@ class PredicatesTest {
   @Test
   void combinesWithOr() {
     assertStatementEquals(
-        "(id = :id or name != :name)",
+        "(id = :id or name != :name_neq)",
         Predicates.or(
             Predicates.eq(Predicates.bind("id", ":id")),
             Predicates.neq(Predicates.bind("name", ":name"))));
