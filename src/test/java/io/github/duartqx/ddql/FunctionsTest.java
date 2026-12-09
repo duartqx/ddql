@@ -51,6 +51,14 @@ class FunctionsTest {
   }
 
   @Test
+  void buildsAScalarSubquery() {
+    assertStatementEquals(
+        "select id, (select count(*) from orders) from users",
+        Ddql.select("id", Functions.scalar(Ddql.select(Functions.count()).from("orders")))
+            .from("users"));
+  }
+
+  @Test
   void buildsPlainValueFunctions() {
     assertStatementEquals(
         "select lag(amount) over (order by id asc) from events",

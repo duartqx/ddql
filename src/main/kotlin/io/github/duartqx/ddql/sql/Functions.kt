@@ -1,5 +1,7 @@
 package io.github.duartqx.ddql.sql
 
+import io.github.duartqx.ddql.Statement
+
 private fun function(name: String, vararg arguments: Any): Expr =
     Expr("$name(${arguments.joinToString(", ") { Expr(it) }})")
 
@@ -69,3 +71,6 @@ public fun lastValue(expression: Any): Expr = function("last_value", expression)
 
 /** Creates `nth_value(expression, n)`. */
 public fun nthValue(expression: Any, n: Any): Expr = function("nth_value", expression, n)
+
+/** Creates `(statement)`, a scalar subquery for a select list, a `having`, or a comparison. */
+public fun scalar(statement: Statement): Expr = Expr("($statement)")
