@@ -12,6 +12,9 @@ public interface ExprStrategy {
    * value is not a bound parameter.
    */
   public fun resolveParameter(value: Any?): String? = null
+
+  /** Returns the value the executor binds for a bound value. */
+  public fun resolveValue(value: Any?): Any? = value
 }
 
 /** Resolves strings, statements, aliases, and any other value through `toString`. */

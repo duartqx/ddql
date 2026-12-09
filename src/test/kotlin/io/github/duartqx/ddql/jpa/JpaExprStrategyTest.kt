@@ -5,7 +5,9 @@ import io.github.duartqx.ddql.delete
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.insert
 import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.sql.DefaultExprStrategy
 import io.github.duartqx.ddql.sql.Expr
+import io.github.duartqx.ddql.sql.ExprStrategy
 import io.github.duartqx.ddql.sql.alias
 import io.github.duartqx.ddql.sql.eq
 import io.github.duartqx.ddql.stmt
@@ -175,6 +177,21 @@ class JpaExprStrategyTest {
 
     assertEquals("user_name = :user_name", where.toStatementString())
     assertEquals(mapOf("user_name" to "Duarte"), where.params)
+  }
+
+  @Test
+  fun `property bind resolves the value through the fallback`() {
+    DdqlConfig.strategy =
+        JpaExprStrategy(
+            fallback =
+                object : ExprStrategy {
+                  override fun resolve(value: Any?): String = DefaultExprStrategy.resolve(value)
+
+                  override fun resolveValue(value: Any?): Any? = (value as String).uppercase()
+                }
+        )
+
+    assertEquals(mapOf("user_name" to "DUARTE"), eq(User::fullName.bind("Duarte")).params)
   }
 
   @Test

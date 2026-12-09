@@ -36,6 +36,8 @@ public class JpaExprStrategy(
         else -> fallback.resolveParameter(value)
       }
 
+  override fun resolveValue(value: Any?): Any? = fallback.resolveValue(value)
+
   private fun columnName(property: KProperty1<*, *>): String {
     val declared = declaredColumnName(property)
     val name = declared ?: columnNamingStrategy.columnName(property.name)
