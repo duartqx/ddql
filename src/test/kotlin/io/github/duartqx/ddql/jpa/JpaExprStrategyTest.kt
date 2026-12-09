@@ -9,10 +9,14 @@ import io.github.duartqx.ddql.sql.DefaultExprStrategy
 import io.github.duartqx.ddql.sql.Expr
 import io.github.duartqx.ddql.sql.ExprStrategy
 import io.github.duartqx.ddql.sql.alias
+import io.github.duartqx.ddql.sql.bind
 import io.github.duartqx.ddql.sql.eq
 import io.github.duartqx.ddql.stmt
 import io.github.duartqx.ddql.update
+import jakarta.persistence.AttributeConverter
 import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.Table
 import kotlin.test.AfterTest
@@ -33,9 +37,39 @@ private class UserProfile {
   var id: Long = 0
 }
 
+@Entity
 @Table(name = "accounts_table")
 private class Account {
-  var id: Long = 0
+  @Id var id: Long = 0
+}
+
+private data class TypeId(val value: String)
+
+private class TypeIdConverter : AttributeConverter<TypeId, String> {
+  override fun convertToDatabaseColumn(attribute: TypeId): String = attribute.value
+
+  override fun convertToEntityAttribute(dbData: String): TypeId = TypeId(dbData)
+}
+
+private class UppercaseTypeIdConverter : AttributeConverter<TypeId, String> {
+  override fun convertToDatabaseColumn(attribute: TypeId): String = attribute.value.uppercase()
+
+  override fun convertToEntityAttribute(dbData: String): TypeId = TypeId(dbData)
+}
+
+private class LongConverter : AttributeConverter<Long, String> {
+  override fun convertToDatabaseColumn(attribute: Long): String = attribute.toString()
+
+  override fun convertToEntityAttribute(dbData: String): Long = dbData.toLong()
+}
+
+@Entity
+private class Vet(id: TypeId) {
+  @Id val id: TypeId = id
+}
+
+private enum class Status {
+  OPEN
 }
 
 @Table(name = "bad table")
@@ -192,6 +226,69 @@ class JpaExprStrategyTest {
         )
 
     assertEquals(mapOf("user_name" to "DUARTE"), eq(User::fullName.bind("Duarte")).params)
+  }
+
+  @Test
+  fun `entity binds as its id`() {
+    val vet = Account().apply { id = 7 }
+    val where = eq(alias("pt")[Checkup::vet].bind(vet))
+
+    assertEquals("pt.vet_id = :pt_vet_id", where.toStatementString())
+    assertEquals(mapOf("pt_vet_id" to 7L), where.params)
+  }
+
+  @Test
+  fun `enum binds as its name`() {
+    val where = eq(User::fullName.bind(Status.OPEN))
+
+    assertEquals("user_name = :user_name", where.toStatementString())
+    assertEquals(mapOf("user_name" to "OPEN"), where.params)
+  }
+
+  @Test
+  fun `value binds through its converter`() {
+    DdqlConfig.strategy = JpaExprStrategy(converters = listOf(TypeIdConverter()))
+
+    val where = eq(User::id.bind(TypeId("keeper_1")))
+
+    assertEquals("id = :id", where.toStatementString())
+    assertEquals(mapOf("id" to "keeper_1"), where.params)
+  }
+
+  @Test
+  fun `value binds through the first converter of its attribute type`() {
+    DdqlConfig.strategy =
+        JpaExprStrategy(
+            converters = listOf(LongConverter(), TypeIdConverter(), UppercaseTypeIdConverter())
+        )
+
+    assertEquals(mapOf("id" to "keeper_1"), eq(User::id.bind(TypeId("keeper_1"))).params)
+  }
+
+  @Test
+  fun `entity id binds through its converter`() {
+    DdqlConfig.strategy = JpaExprStrategy(converters = listOf(TypeIdConverter()))
+
+    val where = eq(Checkup::vet.bind(Vet(TypeId("vet_1"))))
+
+    assertEquals("vet_id = :vet_id", where.toStatementString())
+    assertEquals(mapOf("vet_id" to "vet_1"), where.params)
+  }
+
+  @Test
+  fun `collection binds element by element`() {
+    DdqlConfig.strategy = JpaExprStrategy(converters = listOf(TypeIdConverter()))
+
+    val vets = listOf(Vet(TypeId("vet_1")), Vet(TypeId("vet_2")))
+
+    assertEquals(
+        mapOf("vet_id" to listOf("vet_1", "vet_2")),
+        eq(Checkup::vet.bind(vets)).params,
+    )
+    assertEquals(
+        mapOf("id" to listOf("keeper_1", "keeper_2")),
+        eq(User::id.bind(listOf(TypeId("keeper_1"), TypeId("keeper_2")))).params,
+    )
   }
 
   @Test
