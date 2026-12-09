@@ -878,6 +878,50 @@ class SqlTest {
   }
 
   @Test
+  fun `select scalar subquery`() {
+    assertStatementEquals(
+        "select id, (select count(*) from orders) as order_count from users",
+        select("id", scalar(select(count()) { from("orders") }) `as` "order_count") {
+          from("users")
+        },
+    )
+  }
+
+  @Test
+  fun `having compares with a scalar subquery`() {
+    assertStatementEquals(
+        buildString {
+          append("select name, count(*) from users group by name ")
+          append("having count(*) > (select avg(total) from user_totals)")
+        },
+        select("name", count()) {
+          from("users")
+          groupBy("name")
+          having(count() gt scalar(select(avg("total")) { from("user_totals") }))
+        },
+    )
+  }
+
+  @Test
+  fun `where compares with a scalar subquery`() {
+    assertStatementEquals(
+        "select id from orders where amount > (select avg(amount) from orders where status = :status)",
+        select("id") {
+          from("orders")
+          where(
+              "amount" gt
+                  scalar(
+                      select(avg("amount")) {
+                        from("orders")
+                        where(eq("status"))
+                      }
+                  )
+          )
+        },
+    )
+  }
+
+  @Test
   fun `select not exists`() {
     assertStatementEquals(
         "select not exists (select 1 from users)",

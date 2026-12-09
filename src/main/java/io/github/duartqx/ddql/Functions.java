@@ -85,4 +85,8 @@ public final class Functions {
   public static Expr nthValue(Object expression, Object n) {
     return FunctionsKt.nthValue(expression, n);
   }
+
+  public static Expr scalar(Statement statement) {
+    return FunctionsKt.scalar(statement);
+  }
 }
