@@ -5,8 +5,6 @@ plugins {
 
 rootProject.name = "ddql"
 
-include("ddql-jpa")
-
 val centralPortalUsername = providers.environmentVariable("CENTRAL_PORTAL_USERNAME").orNull.orEmpty()
 val centralPortalPassword = providers.environmentVariable("CENTRAL_PORTAL_PASSWORD").orNull.orEmpty()
 
