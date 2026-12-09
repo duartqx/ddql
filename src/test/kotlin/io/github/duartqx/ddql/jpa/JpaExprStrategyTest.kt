@@ -9,10 +9,14 @@ import io.github.duartqx.ddql.sql.DefaultExprStrategy
 import io.github.duartqx.ddql.sql.Expr
 import io.github.duartqx.ddql.sql.ExprStrategy
 import io.github.duartqx.ddql.sql.alias
+import io.github.duartqx.ddql.sql.bind
 import io.github.duartqx.ddql.sql.eq
 import io.github.duartqx.ddql.stmt
 import io.github.duartqx.ddql.update
+import jakarta.persistence.AttributeConverter
 import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.Table
 import kotlin.test.AfterTest
@@ -33,9 +37,39 @@ private class UserProfile {
   var id: Long = 0
 }
 
+@Entity
 @Table(name = "accounts_table")
 private class Account {
-  var id: Long = 0
+  @Id var id: Long = 0
+}
+
+private data class TypeId(val value: String)
+
+private class TypeIdConverter : AttributeConverter<TypeId, String> {
+  override fun convertToDatabaseColumn(attribute: TypeId): String = attribute.value
+
+  override fun convertToEntityAttribute(dbData: String): TypeId = TypeId(dbData)
+}
+
+private class UppercaseTypeIdConverter : AttributeConverter<TypeId, String> {
+  override fun convertToDatabaseColumn(attribute: TypeId): String = attribute.value.uppercase()
+
+  override fun convertToEntityAttribute(dbData: String): TypeId = TypeId(dbData)
+}
+
+private class LongConverter : AttributeConverter<Long, String> {
+  override fun convertToDatabaseColumn(attribute: Long): String = attribute.toString()
+
+  override fun convertToEntityAttribute(dbData: String): Long = dbData.toLong()
+}
+
+@Entity
+private class Merchant(id: TypeId) {
+  @Id val id: TypeId = id
+}
+
+private enum class Status {
+  PAID
 }
 
 @Table(name = "bad table")
@@ -192,6 +226,69 @@ class JpaExprStrategyTest {
         )
 
     assertEquals(mapOf("user_name" to "DUARTE"), eq(User::fullName.bind("Duarte")).params)
+  }
+
+  @Test
+  fun `entity binds as its id`() {
+    val merchant = Account().apply { id = 7 }
+    val where = eq(alias("pt")[Invoice::merchant].bind(merchant))
+
+    assertEquals("pt.merchant_id = :pt_merchant_id", where.toStatementString())
+    assertEquals(mapOf("pt_merchant_id" to 7L), where.params)
+  }
+
+  @Test
+  fun `enum binds as its name`() {
+    val where = eq(User::fullName.bind(Status.PAID))
+
+    assertEquals("user_name = :user_name", where.toStatementString())
+    assertEquals(mapOf("user_name" to "PAID"), where.params)
+  }
+
+  @Test
+  fun `value binds through its converter`() {
+    DdqlConfig.strategy = JpaExprStrategy(converters = listOf(TypeIdConverter()))
+
+    val where = eq(User::id.bind(TypeId("acct_1")))
+
+    assertEquals("id = :id", where.toStatementString())
+    assertEquals(mapOf("id" to "acct_1"), where.params)
+  }
+
+  @Test
+  fun `value binds through the first converter of its attribute type`() {
+    DdqlConfig.strategy =
+        JpaExprStrategy(
+            converters = listOf(LongConverter(), TypeIdConverter(), UppercaseTypeIdConverter())
+        )
+
+    assertEquals(mapOf("id" to "acct_1"), eq(User::id.bind(TypeId("acct_1"))).params)
+  }
+
+  @Test
+  fun `entity id binds through its converter`() {
+    DdqlConfig.strategy = JpaExprStrategy(converters = listOf(TypeIdConverter()))
+
+    val where = eq(Invoice::merchant.bind(Merchant(TypeId("merchant_1"))))
+
+    assertEquals("merchant_id = :merchant_id", where.toStatementString())
+    assertEquals(mapOf("merchant_id" to "merchant_1"), where.params)
+  }
+
+  @Test
+  fun `collection binds element by element`() {
+    DdqlConfig.strategy = JpaExprStrategy(converters = listOf(TypeIdConverter()))
+
+    val merchants = listOf(Merchant(TypeId("merchant_1")), Merchant(TypeId("merchant_2")))
+
+    assertEquals(
+        mapOf("merchant_id" to listOf("merchant_1", "merchant_2")),
+        eq(Invoice::merchant.bind(merchants)).params,
+    )
+    assertEquals(
+        mapOf("id" to listOf("acct_1", "acct_2")),
+        eq(User::id.bind(listOf(TypeId("acct_1"), TypeId("acct_2")))).params,
+    )
   }
 
   @Test
