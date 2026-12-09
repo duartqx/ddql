@@ -1,11 +1,14 @@
 package io.github.duartqx.ddql.sql
 
+import io.github.duartqx.ddql.DdqlConfig
+
 /**
  * Represents a column paired with the value it is compared against.
  *
  * @property column The column expression.
  * @property param The parameter name the value is bound to.
- * @property value The bound value.
+ * @param value The value to bind.
+ * @property value The value the executor binds, resolved through the active strategy.
  * @property named Whether the caller named the parameter. An unnamed parameter gets the suffix of
  *   its comparison, so two comparisons on one column bind two names.
  * @constructor Creates a bound column.
@@ -14,9 +17,11 @@ package io.github.duartqx.ddql.sql
 public class Bound(
     public val column: Expr,
     public val param: String,
-    public val value: Any?,
+    value: Any?,
     public val named: Boolean,
 ) {
+  public val value: Any? = DdqlConfig.strategy.resolveValue(value)
+
   init {
     require(isIdentifier(param)) { "Invalid parameter name: $param" }
   }

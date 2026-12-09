@@ -5,6 +5,7 @@ import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.select
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ExprStrategyTest {
@@ -24,6 +25,27 @@ class ExprStrategyTest {
         }
 
     assertStatementEquals("select column_1 from users", select(1) { from("users") })
+  }
+
+  @Test
+  fun `custom strategy resolves bound values`() {
+    DdqlConfig.strategy =
+        object : ExprStrategy {
+          override fun resolve(value: Any?): String = DefaultExprStrategy.resolve(value)
+
+          override fun resolveValue(value: Any?): Any? = (value as String).lowercase()
+        }
+
+    val where = eq("status".bind("PAID"))
+
+    assertStatementEquals("status = :status", where)
+    assertEquals(mapOf("status" to "paid"), where.params)
+  }
+
+  @Test
+  fun `default strategy binds the value unchanged`() {
+    assertEquals("PAID", DefaultExprStrategy.resolveValue("PAID"))
+    assertEquals(mapOf("status" to "PAID"), eq("status".bind("PAID")).params)
   }
 
   @Test
