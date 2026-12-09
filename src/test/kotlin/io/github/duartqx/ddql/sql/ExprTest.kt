@@ -13,6 +13,7 @@ import io.github.duartqx.ddql.sql.In.`in`
 import io.github.duartqx.ddql.sql.Like.ilike
 import io.github.duartqx.ddql.sql.Like.like
 import kotlin.test.Test
+import kotlin.test.assertFalse
 
 class ExprTest {
   @Test
@@ -125,9 +126,16 @@ class ExprTest {
   @Test
   fun `cast accepts a type`() {
     assertStatementEquals(
-        "select created_at::date from users",
+        "select CAST(created_at AS date) from users",
         select("created_at".cast("date")) { from("users") },
     )
+  }
+
+  @Test
+  fun `cast statement holds no double colon`() {
+    val statement = select(":created_at".cast("TIMESTAMPTZ")) { from("users") }
+
+    assertFalse(statement.toStatementString().contains("::"))
   }
 
   @Test

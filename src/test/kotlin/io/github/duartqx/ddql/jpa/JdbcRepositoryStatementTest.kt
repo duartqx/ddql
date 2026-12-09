@@ -210,10 +210,10 @@ class JdbcRepositoryStatementTest {
         buildString {
           append("insert into permits (permit_id, previous_id, version_type, permit_type, ")
           append("keeper_id, enclosure_id, fee, expires_at, idempotency_key, created_at) ")
-          append("select :permit_id, :previous_id::BIGINT, :version_type, :permit_type, ")
-          append(":keeper_id, :enclosure_id, :fee, :expires_at::TIMESTAMPTZ, ")
-          append(":idempotency_key, :created_at::TIMESTAMPTZ ")
-          append("where (:previous_id::BIGINT is null or exists (select 1 from permits ")
+          append("select :permit_id, CAST(:previous_id AS BIGINT), :version_type, :permit_type, ")
+          append(":keeper_id, :enclosure_id, :fee, CAST(:expires_at AS TIMESTAMPTZ), ")
+          append(":idempotency_key, CAST(:created_at AS TIMESTAMPTZ) ")
+          append("where (CAST(:previous_id AS BIGINT) is null or exists (select 1 from permits ")
           append("where ((id = :previous_id and permit_id = :permit_id) ")
           append("and version_type = :version_type))) ")
           append("on conflict do nothing returning id")
@@ -272,11 +272,17 @@ class JdbcRepositoryStatementTest {
         buildString {
           append("insert into supplies (enclosure_id, permit_id, name, description, quantity, ")
           append("unit_price, amount, created_at, updated_at) ")
-          append("values (:enclosure_id::BIGINT, :permit_id::BIGINT, :name, :description, ")
-          append(":quantity, :unit_price, :amount, :created_at::TIMESTAMPTZ, ")
-          append(":updated_at::TIMESTAMPTZ), ")
-          append("(:enclosure_id::BIGINT, :permit_id::BIGINT, :name, :description, :quantity, ")
-          append(":unit_price, :amount, :created_at::TIMESTAMPTZ, :updated_at::TIMESTAMPTZ)")
+          append(
+              "values (CAST(:enclosure_id AS BIGINT), CAST(:permit_id AS BIGINT), :name, :description, "
+          )
+          append(":quantity, :unit_price, :amount, CAST(:created_at AS TIMESTAMPTZ), ")
+          append("CAST(:updated_at AS TIMESTAMPTZ)), ")
+          append(
+              "(CAST(:enclosure_id AS BIGINT), CAST(:permit_id AS BIGINT), :name, :description, :quantity, "
+          )
+          append(
+              ":unit_price, :amount, CAST(:created_at AS TIMESTAMPTZ), CAST(:updated_at AS TIMESTAMPTZ))"
+          )
         },
         insert {
           into(Supply::class)
