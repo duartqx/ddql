@@ -127,6 +127,27 @@ class SpecQueryTest {
   }
 
   @Test
+  fun `bind names the parameter after the qualified column and comparison`() {
+    val f = alias("f")
+    val where =
+        gte(f[Feeding::createdAt].bind("2024-01-01")) and
+            lte(f[Feeding::createdAt].bind("2024-02-01"))
+
+    assertEquals(
+        "(f.created_at >= :f_created_at_gte and f.created_at <= :f_created_at_lte)",
+        where.toStatementString(),
+    )
+    assertEquals(
+        mapOf("f_created_at_gte" to "2024-01-01", "f_created_at_lte" to "2024-02-01"),
+        where.params,
+    )
+    assertEquals(
+        "f.created_at = :f_created_at",
+        eq(f[Feeding::createdAt].bind("2024-01-01")).toStatementString(),
+    )
+  }
+
+  @Test
   fun `spec omits the condition when no filter is given`() {
     assertNull(zooFeedings(null, null, null, null, null, null, null, null).toWhere())
   }
