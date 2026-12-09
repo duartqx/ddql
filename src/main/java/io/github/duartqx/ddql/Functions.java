@@ -89,4 +89,12 @@ public final class Functions {
   public static Expr scalar(Statement statement) {
     return FunctionsKt.scalar(statement);
   }
+
+  public static Expr coalesce(Object... expressions) {
+    return FunctionsKt.coalesce(expressions);
+  }
+
+  public static Expr currentTimestamp() {
+    return FunctionsKt.currentTimestamp();
+  }
 }

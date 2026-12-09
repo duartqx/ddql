@@ -74,3 +74,13 @@ public fun nthValue(expression: Any, n: Any): Expr = function("nth_value", expre
 
 /** Creates `(statement)`, a scalar subquery for a select list, a `having`, or a comparison. */
 public fun scalar(statement: Statement): Expr = Expr("($statement)")
+
+/** Creates `coalesce(expression, ...)`. */
+public fun coalesce(vararg expressions: Any): Expr {
+  require(expressions.isNotEmpty()) { "coalesce requires at least one expression" }
+
+  return function("coalesce", *expressions)
+}
+
+/** Creates `current_timestamp`. */
+public fun currentTimestamp(): Expr = Expr("current_timestamp")
