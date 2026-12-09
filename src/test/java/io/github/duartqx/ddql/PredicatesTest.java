@@ -2,6 +2,7 @@ package io.github.duartqx.ddql;
 
 import static io.github.duartqx.ddql.fixtures.StatementAssertions.assertStatementEquals;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class PredicatesTest {
@@ -41,6 +42,11 @@ class PredicatesTest {
   @Test
   void checksMembership() {
     assertStatementEquals("id in (:ids)", Predicates.in("id", ":ids"));
+  }
+
+  @Test
+  void comparesABoundList() {
+    assertStatementEquals("id in (:id_in)", Predicates.in(Predicates.bind("id", List.of(1, 2))));
   }
 
   @Test

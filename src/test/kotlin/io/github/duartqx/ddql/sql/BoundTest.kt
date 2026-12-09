@@ -45,6 +45,15 @@ class BoundTest {
     assertStatementEquals("c.status >= :status", gte(bound))
     assertStatementEquals("c.status < :status", lt(bound))
     assertStatementEquals("c.status <= :status", lte(bound))
+    assertStatementEquals("c.status in (:status)", `in`(bound))
+  }
+
+  @Test
+  fun `in compares a bound list and binds the list`() {
+    val where = `in`(Expr("c.status").bind(listOf("OPEN", "CLOSED")))
+
+    assertStatementEquals("c.status in (:c_status_in)", where)
+    assertEquals(mapOf("c_status_in" to listOf("OPEN", "CLOSED")), where.params)
   }
 
   @Test

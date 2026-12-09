@@ -117,6 +117,10 @@ public final class Predicates {
     return In.INSTANCE.in(param);
   }
 
+  public static Where in(Bound bound) {
+    return BoundKt.in(bound);
+  }
+
   public static Expr between(Object column, Object low, Object high) {
     return Between.INSTANCE.between(sql(column), low, high);
   }

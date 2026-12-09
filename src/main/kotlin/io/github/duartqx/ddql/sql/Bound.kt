@@ -68,3 +68,9 @@ public fun lt(bound: Bound): Where = bound.where("<", "_lt")
 
 /** Compares a bound column using `<=`. */
 public fun lte(bound: Bound): Where = bound.where("<=", "_lte")
+
+/** Compares a bound column with a bound list using `in`. */
+public fun `in`(bound: Bound): Where {
+  val name = if (bound.named) bound.param else "${bound.param}_in"
+  return Where(Expr("${bound.column} in (:$name)"), mapOf(name to bound.value))
+}
