@@ -903,6 +903,32 @@ class SqlTest {
   }
 
   @Test
+  fun `select coalesce`() {
+    assertStatementEquals(
+        "select coalesce(paid_at, updated_at, created_at) as settled_at from invoices",
+        select(coalesce("paid_at", "updated_at", "created_at") `as` "settled_at") {
+          from("invoices")
+        },
+    )
+  }
+
+  @Test
+  fun `coalesce requires at least one expression`() {
+    assertFailsWith<IllegalArgumentException> { coalesce() }
+  }
+
+  @Test
+  fun `where compares with current_timestamp`() {
+    assertStatementEquals(
+        "select id from invoices where due_at > current_timestamp",
+        select("id") {
+          from("invoices")
+          where("due_at" gt currentTimestamp())
+        },
+    )
+  }
+
+  @Test
   fun `where compares with a scalar subquery`() {
     assertStatementEquals(
         "select id from orders where amount > (select avg(amount) from orders where status = :status)",

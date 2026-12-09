@@ -59,6 +59,13 @@ class FunctionsTest {
   }
 
   @Test
+  void buildsCoalesceAndCurrentTimestamp() {
+    assertStatementEquals(
+        "select coalesce(paid_at, current_timestamp) from invoices",
+        Ddql.select(Functions.coalesce("paid_at", Functions.currentTimestamp())).from("invoices"));
+  }
+
+  @Test
   void buildsPlainValueFunctions() {
     assertStatementEquals(
         "select lag(amount) over (order by id asc) from events",
