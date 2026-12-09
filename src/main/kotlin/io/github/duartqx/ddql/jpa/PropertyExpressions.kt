@@ -17,6 +17,9 @@ public infix fun <T : Any> KProperty1<T, *>.`as`(statement: Statement): Pair<Any
 public fun <T : Any> KProperty1<T, *>.bind(value: Any?): Bound =
     Bound(Expr(this), requiredParameter(this).removePrefix(":"), value, false)
 
+/** Renders the named parameter of a property, such as `:invoice_id`. */
+public fun <T : Any> KProperty1<T, *>.bound(): Expr = Expr(requiredParameter(this))
+
 /** Binds a value to a property under an explicit parameter name. */
 public fun <T : Any> KProperty1<T, *>.bind(param: String, value: Any?): Bound =
     Bound(Expr(this), param, value, true)

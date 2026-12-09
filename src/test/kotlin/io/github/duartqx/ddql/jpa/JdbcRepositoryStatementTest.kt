@@ -6,16 +6,13 @@ import io.github.duartqx.ddql.insert
 import io.github.duartqx.ddql.select
 import io.github.duartqx.ddql.sql.Cast.cast
 import io.github.duartqx.ddql.sql.Eq.eq
-import io.github.duartqx.ddql.sql.Expr
 import io.github.duartqx.ddql.sql.Null.isNull
 import io.github.duartqx.ddql.sql.exists
 import io.github.duartqx.ddql.update
-import kotlin.reflect.KProperty1
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-
-private fun <T : Any> KProperty1<T, *>.bound(): Expr = Expr(requiredParameter(this))
+import kotlin.test.assertEquals
 
 class JdbcRepositoryStatementTest {
   private val default = DdqlConfig.strategy
@@ -200,6 +197,26 @@ class JdbcRepositoryStatementTest {
             doNothing()
           }
           returning(Delivery::id)
+        },
+    )
+  }
+
+  @Test
+  fun `bound property renders the parameter that values builds for its column`() {
+    assertEquals(":permit_id", Permit::permitId.bound().toStatementString())
+    assertStatementEquals(
+        "insert into permits (permit_id) values (:permit_id)",
+        insert {
+          into(Permit::class)
+          columns(Permit::permitId)
+        },
+    )
+    assertStatementEquals(
+        "insert into permits (permit_id) select :permit_id",
+        insert {
+          into(Permit::class)
+          columns(Permit::permitId)
+          from { select(Permit::permitId.bound()) }
         },
     )
   }
