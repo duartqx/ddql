@@ -11,6 +11,7 @@ import io.github.duartqx.ddql.sql.ExprStrategy
 import io.github.duartqx.ddql.sql.alias
 import io.github.duartqx.ddql.sql.bind
 import io.github.duartqx.ddql.sql.eq
+import io.github.duartqx.ddql.sql.`in`
 import io.github.duartqx.ddql.stmt
 import io.github.duartqx.ddql.update
 import jakarta.persistence.AttributeConverter
@@ -289,6 +290,21 @@ class JpaExprStrategyTest {
         mapOf("id" to listOf("acct_1", "acct_2")),
         eq(User::id.bind(listOf(TypeId("acct_1"), TypeId("acct_2")))).params,
     )
+  }
+
+  @Test
+  fun `in binds a list of entities as their ids`() {
+    DdqlConfig.strategy = JpaExprStrategy(converters = listOf(TypeIdConverter()))
+
+    val where =
+        `in`(
+            Invoice::merchant.bind(
+                listOf(Merchant(TypeId("merchant_1")), Merchant(TypeId("merchant_2")))
+            )
+        )
+
+    assertStatementEquals("merchant_id in (:merchant_id_in)", where)
+    assertEquals(mapOf("merchant_id_in" to listOf("merchant_1", "merchant_2")), where.params)
   }
 
   @Test
