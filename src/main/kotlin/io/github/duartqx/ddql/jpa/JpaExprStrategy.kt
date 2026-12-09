@@ -4,6 +4,7 @@ import io.github.duartqx.ddql.sql.DefaultExprStrategy
 import io.github.duartqx.ddql.sql.ExprStrategy
 import io.github.duartqx.ddql.sql.isIdentifier
 import jakarta.persistence.Column
+import jakarta.persistence.JoinColumn
 import jakarta.persistence.Table
 import kotlin.jvm.java
 import kotlin.reflect.KClass
@@ -14,8 +15,8 @@ import kotlin.reflect.jvm.javaGetter
 /**
  * Resolves an entity class to a table name and a `KProperty1` to a column name.
  *
- * A name comes from `@Table(name)` or `@Column(name)` when present, otherwise from the matching
- * naming strategy. Every other value is resolved by [fallback].
+ * A name comes from `@Table(name)`, `@Column(name)`, or `@JoinColumn(name)` when present, otherwise
+ * from the matching naming strategy. Every other value is resolved by [fallback].
  */
 public class JpaExprStrategy(
     private val columnNamingStrategy: ColumnNamingStrategy = SnakeCaseColumnNamingStrategy,
@@ -57,6 +58,14 @@ public class JpaExprStrategy(
       property.javaField?.getAnnotation(Column::class.java)?.name?.takeIf(String::isNotEmpty)
           ?: property.javaGetter
               ?.getAnnotation(Column::class.java)
+              ?.name
+              ?.takeIf(String::isNotEmpty)
+          ?: property.javaField
+              ?.getAnnotation(JoinColumn::class.java)
+              ?.name
+              ?.takeIf(String::isNotEmpty)
+          ?: property.javaGetter
+              ?.getAnnotation(JoinColumn::class.java)
               ?.name
               ?.takeIf(String::isNotEmpty)
 }

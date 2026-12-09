@@ -11,6 +11,7 @@ import io.github.duartqx.ddql.sql.eq
 import io.github.duartqx.ddql.stmt
 import io.github.duartqx.ddql.update
 import jakarta.persistence.Column
+import jakarta.persistence.JoinColumn
 import jakarta.persistence.Table
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -40,6 +41,12 @@ private class InvalidTable {
   var id: Long = 0
 }
 
+private class Checkup {
+  @JoinColumn(name = "vet_id") var vet: Account = Account()
+
+  @get:JoinColumn(name = "account_id") var account: Account = Account()
+}
+
 private class InvalidColumn {
   @Column(name = "bad name") var value: String = ""
 }
@@ -65,6 +72,26 @@ class JpaExprStrategyTest {
   @Test
   fun `property resolves to its column annotation`() {
     assertEquals("user_name", DdqlConfig.strategy.resolve(User::fullName))
+  }
+
+  @Test
+  fun `property resolves to its join column annotation`() {
+    assertEquals("vet_id", DdqlConfig.strategy.resolve(Checkup::vet))
+    assertEquals("account_id", DdqlConfig.strategy.resolve(Checkup::account))
+  }
+
+  @Test
+  fun `join column property binds a parameter named after its column`() {
+    assertEquals(
+        "insert into checkups (vet_id) values (:vet_id)",
+        stmt {
+          insert {
+            into(Checkup::class)
+            columns(Checkup::vet)
+            values(Checkup::vet)
+          }
+        },
+    )
   }
 
   @Test
