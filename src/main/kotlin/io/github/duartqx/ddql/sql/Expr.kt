@@ -233,7 +233,7 @@ private fun isSafe(sql: String): Boolean {
 
 /** Provides SQL type casts. */
 public object Cast {
-  private fun cast(target: Any, type: Any): Expr = Expr("${Expr(target)}::${Expr(type)}")
+  private fun cast(target: Any, type: Any): Expr = Expr("CAST(${Expr(target)} AS ${Expr(type)})")
 
   /** Casts this column to the given SQL type. */
   public fun String.cast(type: Any): Expr = cast(this, type)
