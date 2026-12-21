@@ -34,6 +34,22 @@ public class Where(
 }
 
 /**
+ * Combines two optional conditions using SQL `AND`.
+ *
+ * A `null` side is skipped, so a condition is built from optional parts.
+ *
+ * @param other The optional condition to combine with.
+ * @return The combined condition, or `null` when both sides are `null`.
+ * @throws IllegalArgumentException if both conditions bind the same parameter name.
+ */
+public infix fun Where?.and(other: Where?): Where? =
+    when {
+      this == null -> other
+      other == null -> this
+      else -> this and other
+    }
+
+/**
  * Combines two optional conditions using SQL `OR`.
  *
  * A `null` side is skipped, so an OR group is built from optional parts.
