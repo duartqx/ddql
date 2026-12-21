@@ -33,8 +33,7 @@ public class JpaExprStrategy(
     private val fallback: ExprStrategy = DefaultExprStrategy,
     converters: List<AttributeConverter<*, *>> = emptyList(),
 ) : ExprStrategy {
-  @Suppress("UNCHECKED_CAST")
-  private val attributeConverters: List<Pair<KClass<*>, AttributeConverter<Any?, Any?>>> =
+  private val attributeConverters: List<Pair<KClass<*>, AttributeConverter<*, *>>> =
       converters.map { converter ->
         val attributeType =
             converter::class
@@ -49,7 +48,7 @@ public class JpaExprStrategy(
           "Converter ${converter::class.qualifiedName} has no attribute type"
         }
 
-        attributeType to converter as AttributeConverter<Any?, Any?>
+        attributeType to converter
       }
 
   override fun resolve(value: Any?): String =
@@ -73,7 +72,8 @@ public class JpaExprStrategy(
     }
 
     return when {
-      converter != null -> converter.convertToDatabaseColumn(value)
+      converter != null ->
+          (AttributeConverter<*, *>::convertToDatabaseColumn).call(converter, value)
       entity != null -> {
         val id =
             entity.kotlin.memberProperties.singleOrNull {
