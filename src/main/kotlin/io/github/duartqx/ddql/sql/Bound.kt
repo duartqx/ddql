@@ -46,7 +46,7 @@ public fun String.bind(value: Any?): Bound = Bound(Expr(this), this, value, fals
 public fun String.bind(param: String, value: Any?): Bound = Bound(Expr(this), param, value, true)
 
 /** Binds a value to an expression, naming the parameter after the expression with `.` as `_`. */
-public fun Expr.bind(value: Any?): Bound = Bound(this, toString().replace('.', '_'), value, false)
+public fun Expr.bind(value: Any?): Bound = Bound(this, label, value, false)
 
 /** Binds a value to an expression under an explicit parameter name. */
 public fun Expr.bind(param: String, value: Any?): Bound = Bound(this, param, value, true)
