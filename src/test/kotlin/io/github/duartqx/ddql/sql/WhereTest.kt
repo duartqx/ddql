@@ -41,6 +41,27 @@ class WhereTest {
   }
 
   @Test
+  fun `and skips a null side`() {
+    val where = Where(eq("id"), mapOf("id" to 1))
+
+    assertNull((null as Where?) and null)
+    assertStatementEquals("id = :id", (where and null)!!)
+    assertStatementEquals("id = :id", (null and where)!!)
+  }
+
+  @Test
+  fun `and chains optional conditions`() {
+    val tagId: Int? = null
+    val where =
+        Where(eq("status"), mapOf("status" to "PAID")) and
+            tagId?.let { Where(eq("tag_id"), mapOf("tag_id" to it)) } and
+            Where(gte("created_at"), mapOf("created_at" to "2024-01-01"))
+
+    assertStatementEquals("(status = :status and created_at >= :created_at)", where!!)
+    assertEquals(mapOf("status" to "PAID", "created_at" to "2024-01-01"), where.params)
+  }
+
+  @Test
   fun `or skips a null side`() {
     val where = Where(eq("id"), mapOf("id" to 1))
 
