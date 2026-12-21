@@ -1,18 +1,17 @@
 package io.github.duartqx.ddql.jpa
 
 import io.github.duartqx.ddql.DdqlConfig
-import io.github.duartqx.ddql.Statement
+import io.github.duartqx.ddql.sql.As
 import io.github.duartqx.ddql.sql.Bound
 import io.github.duartqx.ddql.sql.Expr
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty1
 
 /** Creates an alias for a property. */
-public infix fun <T : Any> KProperty1<T, *>.`as`(alias: Any): Pair<Any, Any> = this to alias
-
-/** Creates an alias for a property whose value is a statement. */
-public infix fun <T : Any> KProperty1<T, *>.`as`(statement: Statement): Pair<Any, Statement> =
-    this to statement
+public infix fun <T : Any> KProperty1<T, *>.`as`(alias: Any): Expr {
+  val property: Any = this
+  return with(As) { property `as` alias }
+}
 
 /** Binds a value to a property, naming the parameter after the column. */
 public fun <T : Any> KProperty1<T, *>.bind(value: Any?): Bound =
