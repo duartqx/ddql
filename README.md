@@ -156,7 +156,7 @@ val insert = stmt {
 }
 ```
 
-The strategy reads `@Table(name)` and `@Column(name)` when present. Otherwise it converts the class name to a pluralized snake_case table name and the property name to a snake_case column name. A property in a `values` call becomes its named parameter, such as `:created_at`. Pass a `TableNamingStrategy` or `ColumnNamingStrategy` to the constructor to change the conversion. `DdqlConfig.useStrategy` sets the global strategy once at startup, and a second call throws.
+The strategy reads `@Table(name)` and `@Column(name)` when present. Otherwise it converts the class name to a pluralized snake_case table name and the property name to a snake_case column name. A property in a `values` call becomes its named parameter, such as `:created_at`. Pass a `TableNamingStrategy` or `ColumnNamingStrategy` to the constructor to change the conversion. `DdqlConfig.useStrategy` sets the global strategy once at startup, and a second call throws. `User::fullName.column` returns the column name and `User::class.table` returns the table name.
 
 ## Java
 
