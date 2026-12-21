@@ -9,6 +9,8 @@ DDQL is a Kotlin DSL that builds SQL statement strings with named parameter plac
 
 ## Installation
 
+DDQL is available on [Maven Central](https://central.sonatype.com/artifact/io.github.duartqx/ddql) as `io.github.duartqx:ddql`.
+
 The Gradle publication uses the coordinates `io.github.duartqx:ddql:<version>`. The version comes from the Gradle `version` property and defaults to `SNAPSHOT`.
 
 ```kotlin
