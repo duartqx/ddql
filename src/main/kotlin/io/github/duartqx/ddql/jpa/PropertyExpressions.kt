@@ -1,9 +1,11 @@
 package io.github.duartqx.ddql.jpa
 
 import io.github.duartqx.ddql.DdqlConfig
+import io.github.duartqx.ddql.sql.Alias
 import io.github.duartqx.ddql.sql.As
 import io.github.duartqx.ddql.sql.Bound
 import io.github.duartqx.ddql.sql.Expr
+import java.sql.ResultSet
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty1
 
@@ -79,6 +81,20 @@ public val KProperty1<*, *>.column: String
 /** The table name of an entity class, resolved through the configured [JpaExprStrategy]. */
 public val KClass<*>.table: String
   get() = (DdqlConfig.strategy as JpaExprStrategy).tableName(this)
+
+/**
+ * Creates an alias bound to the table of an entity, rendered as `<table> as <name>` as a FROM or
+ * join target.
+ */
+public fun alias(entity: KClass<*>, name: String): Alias = Alias(name) { entity.table }
+
+/**
+ * Reads the column labeled `alias[property].label` as the type of the property, through the
+ * configured [JpaExprStrategy].
+ */
+public inline operator fun <reified A> ResultSet.get(alias: Alias, property: KProperty1<*, A>): A =
+    (DdqlConfig.strategy as JpaExprStrategy).readValue(property, getObject(alias[property].label))
+        as A
 
 internal fun <T : Any> requiredParameter(property: KProperty1<T, *>): String =
     requireNotNull(DdqlConfig.strategy.resolveParameter(property)) {

@@ -2,16 +2,25 @@ package io.github.duartqx.ddql.jpa
 
 import io.github.duartqx.ddql.DdqlConfig
 import io.github.duartqx.ddql.delete
+import io.github.duartqx.ddql.fixtures.Feeding
+import io.github.duartqx.ddql.fixtures.FeedingId
+import io.github.duartqx.ddql.fixtures.FeedingIdConverter
+import io.github.duartqx.ddql.fixtures.FeedingState
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
+import io.github.duartqx.ddql.fixtures.resultSetOf
 import io.github.duartqx.ddql.insert
 import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.sql.As.`as`
 import io.github.duartqx.ddql.sql.DefaultExprStrategy
+import io.github.duartqx.ddql.sql.Eq.eq
 import io.github.duartqx.ddql.sql.Expr
 import io.github.duartqx.ddql.sql.ExprStrategy
 import io.github.duartqx.ddql.sql.alias
 import io.github.duartqx.ddql.sql.bind
 import io.github.duartqx.ddql.sql.eq
 import io.github.duartqx.ddql.sql.`in`
+import io.github.duartqx.ddql.sql.left
+import io.github.duartqx.ddql.sql.table
 import io.github.duartqx.ddql.stmt
 import io.github.duartqx.ddql.update
 import jakarta.persistence.AttributeConverter
@@ -25,6 +34,9 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 private class User {
   var id: Long = 0
@@ -338,5 +350,119 @@ class JpaExprStrategyTest {
           }
         },
     )
+  }
+
+  @Test
+  fun `bound alias names its table as a from and join target`() {
+    val i = alias(Checkup::class, "i")
+    val a = alias(Account::class, "a")
+
+    assertStatementEquals(
+        "select i.vet_id as i_vet_id from checkups as i " +
+            "left join accounts_table as a on a.id = i.vet_id",
+        select(i[Checkup::vet]) {
+          from(i)
+          join(left(a) on (a[Account::id] eq i[Checkup::vet]))
+        },
+    )
+  }
+
+  @Test
+  fun `bound alias renders its name as an as operand`() {
+    val u = alias(User::class, "u")
+
+    assertStatementEquals("select * from people as u", select { from("people" `as` u) })
+    assertEquals("u as v", (u `as` "v").toStatementString())
+  }
+
+  @Test
+  fun `bound alias names its table as a dml target`() {
+    val u = alias(User::class, "u")
+    val a = alias(Account::class, "a")
+
+    assertStatementEquals(
+        "update users as u set user_name = :user_name from accounts_table as a where a.id = u.id",
+        update(u) {
+          set(User::fullName, ":user_name")
+          from(a)
+          where(a[Account::id] eq u[User::id])
+        },
+    )
+    assertStatementEquals(
+        "delete from users as u using accounts_table as a where a.id = u.id",
+        delete(u) {
+          using(a)
+          where(a[Account::id] eq u[User::id])
+        },
+    )
+    assertEquals(
+        "insert into users as u (user_name) values (:user_name)",
+        stmt {
+          insert {
+            into(u)
+            columns(User::fullName)
+            values(User::fullName)
+          }
+        },
+    )
+    assertStatementEquals("table users", table(u))
+  }
+
+  @Test
+  fun `bound alias resolves its table when it renders`() {
+    val u = alias(User::class, "u")
+    DdqlConfig.strategy = JpaExprStrategy(tableNamingStrategy = { "people" })
+
+    assertStatementEquals("select * from people as u", select { from(u) })
+  }
+
+  @Test
+  fun `result set reads a column as the type of its property`() {
+    DdqlConfig.strategy = JpaExprStrategy(converters = listOf(FeedingIdConverter()))
+    val p = alias("p")
+    val row =
+        resultSetOf(
+            "p_feeding_id" to "feeding_1",
+            "p_status" to "OPEN",
+            "p_amount" to 250L,
+            "p_note" to null,
+        )
+
+    assertEquals(FeedingId("feeding_1"), row[p, Feeding::feedingId])
+    assertEquals(FeedingState.OPEN, row[p, Feeding::status])
+    assertEquals(250L, row[p, Feeding::amount])
+    assertNull(row[p, Feeding::note])
+  }
+
+  @Test
+  fun `result set read rejects a value that does not fit its property`() {
+    val p = alias("p")
+
+    assertFailsWith<NullPointerException> { resultSetOf("p_amount" to null)[p, Feeding::amount] }
+    assertFailsWith<ClassCastException> { resultSetOf("p_amount" to "250")[p, Feeding::amount] }
+  }
+
+  @Test
+  fun `strategies with the same configuration are equal`() {
+    assertEquals(
+        JpaExprStrategy(converters = listOf(FeedingIdConverter())),
+        JpaExprStrategy(converters = listOf(FeedingIdConverter())),
+    )
+    assertEquals(
+        JpaExprStrategy(converters = listOf(FeedingIdConverter())).hashCode(),
+        JpaExprStrategy(converters = listOf(FeedingIdConverter())).hashCode(),
+    )
+    assertNotEquals(JpaExprStrategy(converters = listOf(FeedingIdConverter())), JpaExprStrategy())
+  }
+
+  @Test
+  fun `use strategy keeps the first of equal strategies and rejects a different one`() {
+    val first = JpaExprStrategy(converters = listOf(FeedingIdConverter()))
+
+    DdqlConfig.useStrategy(first)
+    DdqlConfig.useStrategy(JpaExprStrategy(converters = listOf(FeedingIdConverter())))
+
+    assertSame(first, DdqlConfig.strategy)
+    assertFailsWith<IllegalStateException> { DdqlConfig.useStrategy(JpaExprStrategy()) }
   }
 }

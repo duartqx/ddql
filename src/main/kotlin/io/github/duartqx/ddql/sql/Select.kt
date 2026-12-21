@@ -208,16 +208,16 @@ internal fun MutableList<OrderStatement>.toStatementString(): String =
  */
 internal fun renderTarget(target: Any): String =
     when (target) {
+      is Alias -> target.toTargetString()
       is Lateral,
-      is Expr,
-      is Alias -> target.toStatementString()
+      is Expr -> target.toStatementString()
       is Statement -> "(${target.toStatementString()})"
       else -> "${Expr(target)}"
     }
 
 /** Represents a standalone SQL `TABLE` statement. */
 public class Table(target: Any) : Statement {
-  private val table = Expr(target)
+  private val table = Expr(if (target is Alias) target.toTableString() else target)
 
   override fun toString(): String = "table $table"
 
