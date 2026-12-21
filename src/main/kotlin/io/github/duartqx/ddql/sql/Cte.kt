@@ -2,7 +2,7 @@ package io.github.duartqx.ddql.sql
 
 import io.github.duartqx.ddql.Statement
 
-public typealias CteStatement = Pair<Any, Statement>
+public typealias CteStatement = Expr
 
 public typealias CteStatements = List<CteStatement>
 
@@ -26,11 +26,7 @@ constructor(
    */
   override fun toStatementString(): String = buildList {
     add(prefix)
-    add(
-        ctes.joinToString(", ") { (alias, stmt) ->
-          "${Expr(alias)} as (${stmt.toStatementString()})"
-        }
-    )
+    add(ctes.joinToString(", ", transform = Expr::toStatementString))
     add(primary.toStatementString())
   }
       .joinToString(" ")

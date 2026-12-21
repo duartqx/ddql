@@ -3,6 +3,7 @@ package io.github.duartqx.ddql.sql
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.insert
 import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.sql.As.`as`
 import io.github.duartqx.ddql.sql.Eq.eq
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
@@ -125,7 +126,7 @@ class InsertTest {
           into("users")
           columns("first_name, last_name")
           values(":first_name", ":last_name")
-          returning("id" to "user_id")
+          returning("id" `as` "user_id")
         },
     )
   }
