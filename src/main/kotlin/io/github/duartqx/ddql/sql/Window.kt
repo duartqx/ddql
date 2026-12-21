@@ -111,7 +111,7 @@ public class Frame internal constructor(private val mode: String) : Statement {
 public class NamedWindow
 internal constructor(private val name: String, private val window: Window) : Statement {
   internal val reference: String
-    get() = Expr(name).expr
+    get() = Expr(name).toString()
 
   internal fun toDefinitionString(): String = "$reference as ($window)"
 
