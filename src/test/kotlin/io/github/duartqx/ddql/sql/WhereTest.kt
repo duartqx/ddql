@@ -62,6 +62,17 @@ class WhereTest {
   }
 
   @Test
+  fun `select skips a null where`() {
+    assertStatementEquals(
+        "select * from users",
+        select {
+          from("users")
+          where(null)
+        },
+    )
+  }
+
+  @Test
   fun `or skips a null side`() {
     val where = Where(eq("id"), mapOf("id" to 1))
 

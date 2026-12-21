@@ -48,13 +48,13 @@ public open class Select(vararg columns: Any) : Statement {
   /**
    * Defines the WHERE clause used to filter rows.
    *
-   * Replaces any previously defined WHERE clause.
+   * Replaces any previously defined WHERE clause. A `null` expression renders no WHERE clause.
    *
    * @param expr The filtering expression.
    * @return This query instance.
    */
-  public fun where(expr: Any): Select = apply {
-    whereClause = "where ${Expr(expr)}"
+  public fun where(expr: Any?): Select = apply {
+    whereClause = if (expr == null) "" else "where ${Expr(expr)}"
   }
 
   /**
