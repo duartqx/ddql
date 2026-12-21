@@ -219,7 +219,7 @@ class JpaExprStrategyTest {
     DdqlConfig.strategy =
         JpaExprStrategy(
             fallback =
-                object : ExprStrategy {
+                object : ExprStrategy() {
                   override fun resolve(value: Any?): String = DefaultExprStrategy.resolve(value)
 
                   override fun resolveValue(value: Any?): Any? = (value as String).uppercase()
