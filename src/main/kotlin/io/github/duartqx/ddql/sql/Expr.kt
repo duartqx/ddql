@@ -6,16 +6,15 @@ import io.github.duartqx.ddql.Statement
 /**
  * Represents a raw SQL expression.
  *
- * Resolves the value through [DdqlConfig.strategy]. SQL comments and raw string literals are
+ * Resolves the value through the configured strategy. SQL comments and raw string literals are
  * rejected to encourage the use of named parameters.
  *
- * @property expr The resulting SQL expression.
  * @param expr The expression source, resolved by the configured strategy.
  * @constructor Creates an expression from the provided value.
  * @throws IllegalArgumentException if the resulting SQL contains potentially unsafe syntax.
  */
 public class Expr(expr: Any?) : Statement, CharSequence {
-  public val expr: String = run {
+  private val expr: String = run {
     val rawSql = DdqlConfig.strategy.resolve(expr)
 
     require(isSafe(rawSql)) { "Potential SQL injection: $rawSql" }
