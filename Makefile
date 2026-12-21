@@ -6,6 +6,9 @@ fmt:
 check:
 	@./gradlew spotlessCheck :test -Pversion=$(VERSION) --rerun-tasks
 
+e2e:
+	@./gradlew e2e -Pversion=$(VERSION) --rerun-tasks
+
 build:
 	@./gradlew build -Pversion=$(VERSION)
 
