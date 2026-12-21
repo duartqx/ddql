@@ -4,6 +4,7 @@ import io.github.duartqx.ddql.DdqlConfig
 import io.github.duartqx.ddql.Statement
 import io.github.duartqx.ddql.sql.Bound
 import io.github.duartqx.ddql.sql.Expr
+import kotlin.reflect.KClass
 import kotlin.reflect.KProperty1
 
 /** Creates an alias for a property. */
@@ -71,6 +72,14 @@ public infix fun <T : Any> KProperty1<T, *>.isNotDistinctFrom(other: Any): Expr 
 /** Checks whether a property is not distinct from its own named parameter. */
 public fun <T : Any> KProperty1<T, *>.isNotDistinctFrom(): Expr =
     Expr("${Expr(this)} is not distinct from ${requiredParameter(this)}")
+
+/** The column name of a property, resolved through the configured [JpaExprStrategy]. */
+public val KProperty1<*, *>.column: String
+  get() = (DdqlConfig.strategy as JpaExprStrategy).columnName(this)
+
+/** The table name of an entity class, resolved through the configured [JpaExprStrategy]. */
+public val KClass<*>.table: String
+  get() = (DdqlConfig.strategy as JpaExprStrategy).tableName(this)
 
 internal fun <T : Any> requiredParameter(property: KProperty1<T, *>): String =
     requireNotNull(DdqlConfig.strategy.resolveParameter(property)) {

@@ -95,7 +95,8 @@ public class JpaExprStrategy(
     }
   }
 
-  private fun columnName(property: KProperty1<*, *>): String {
+  @JvmSynthetic
+  internal fun columnName(property: KProperty1<*, *>): String {
     val declared = declaredColumnName(property)
     val name = declared ?: columnNamingStrategy.columnName(property.name)
 
@@ -104,7 +105,8 @@ public class JpaExprStrategy(
     return name
   }
 
-  private fun tableName(entity: KClass<*>): String {
+  @JvmSynthetic
+  internal fun tableName(entity: KClass<*>): String {
     val declared = entity.java.getAnnotation(Table::class.java)?.name?.takeIf(String::isNotEmpty)
     val name = declared ?: tableNamingStrategy.tableName(entity)
 
