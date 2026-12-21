@@ -37,6 +37,14 @@ public class Expr(expr: Any?) : Statement, CharSequence {
       expr.subSequence(startIndex, endIndex)
 
   /**
+   * The expression with `.` replaced by `_`, such as `c_created_at` for `c.created_at`.
+   *
+   * @throws IllegalArgumentException if the label is not an identifier.
+   */
+  public val label: String
+    get() = expr.replace('.', '_').also { require(isIdentifier(it)) { "Invalid label: $it" } }
+
+  /**
    * Combines this expression with another using SQL `AND`.
    *
    * Both expressions are wrapped in parentheses.

@@ -80,6 +80,16 @@ class BoundTest {
   }
 
   @Test
+  fun `label replaces the qualifier dot with an underscore`() {
+    assertEquals("c_created_at", Expr("c.created_at").label)
+  }
+
+  @Test
+  fun `label rejects an expression that is not an identifier`() {
+    assertFailsWith<IllegalArgumentException> { Expr("coalesce(a, b)").label }
+  }
+
+  @Test
   fun `bind rejects a parameter name that is not an identifier`() {
     assertFailsWith<IllegalArgumentException> { "c.status".bind("c.status", "PAID") }
   }
