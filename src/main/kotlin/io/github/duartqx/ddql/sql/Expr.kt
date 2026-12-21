@@ -93,8 +93,8 @@ public object As {
    * @return The expression `<this> as <alias>`, labeled by [alias].
    */
   public infix fun Any.`as`(alias: Any): Expr {
-    val label = renderTarget(alias)
-    return Expr("${renderTarget(this)} as $label", label)
+    val label = (alias as? Alias)?.name ?: renderTarget(alias)
+    return Expr("${(this as? Alias)?.name ?: renderTarget(this)} as $label", label)
   }
 }
 

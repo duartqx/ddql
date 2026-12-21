@@ -13,10 +13,12 @@ import kotlin.jvm.java
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty1
 import kotlin.reflect.full.allSupertypes
+import kotlin.reflect.full.isSuperclassOf
 import kotlin.reflect.full.memberProperties
 import kotlin.reflect.jvm.isAccessible
 import kotlin.reflect.jvm.javaField
 import kotlin.reflect.jvm.javaGetter
+import kotlin.reflect.jvm.jvmErasure
 
 /**
  * Resolves an entity class to a table name and a `KProperty1` to a column name.
@@ -26,6 +28,9 @@ import kotlin.reflect.jvm.javaGetter
  *
  * A bound value binds through the first of [converters] whose attribute type it is an instance of.
  * An `@Entity` binds as its `@Id` value, an enum as its name, and a collection element by element.
+ *
+ * Two strategies are equal when their naming strategies, their fallbacks, and the classes of their
+ * converters are equal.
  */
 public class JpaExprStrategy(
     private val columnNamingStrategy: ColumnNamingStrategy = SnakeCaseColumnNamingStrategy,
@@ -94,6 +99,33 @@ public class JpaExprStrategy(
       else -> fallback.resolveValue(value)
     }
   }
+
+  @PublishedApi
+  @JvmSynthetic
+  internal fun readValue(property: KProperty1<*, *>, value: Any?): Any? {
+    if (value == null) return null
+    val type = property.returnType.jvmErasure
+    val converter = attributeConverters.firstOrNull { (t, _) -> t.isSuperclassOf(type) }?.second
+    return when {
+      converter != null ->
+          (AttributeConverter<*, *>::convertToEntityAttribute).call(converter, value)
+      type.java.isEnum -> type.java.enumConstants.single { (it as Enum<*>).name == value }
+      else -> value
+    }
+  }
+
+  private val converterClasses: List<KClass<*>>
+    get() = attributeConverters.map { (_, converter) -> converter::class }
+
+  override fun equals(other: Any?): Boolean =
+      other is JpaExprStrategy &&
+          columnNamingStrategy == other.columnNamingStrategy &&
+          tableNamingStrategy == other.tableNamingStrategy &&
+          fallback == other.fallback &&
+          converterClasses == other.converterClasses
+
+  override fun hashCode(): Int =
+      listOf(columnNamingStrategy, tableNamingStrategy, fallback, converterClasses).hashCode()
 
   @JvmSynthetic
   internal fun columnName(property: KProperty1<*, *>): String {

@@ -22,7 +22,7 @@ public class Insert : Statement {
   private val returns: MutableList<Expr> = mutableListOf()
 
   public fun into(dest: Any): Insert = apply {
-    table = Expr(dest)
+    table = Expr(renderTarget(dest))
   }
 
   public fun columns(vararg cols: Any): Insert = apply {
@@ -91,7 +91,7 @@ public class Insert : Statement {
 }
 
 public class Update(target: Any) : Statement {
-  private val table = Expr(target)
+  private val table = Expr(renderTarget(target))
   private val sets = mutableListOf<Pair<Expr, Expr>>()
   private var from = mutableListOf<Expr>()
   private var where: Expr? = null
@@ -105,7 +105,7 @@ public class Update(target: Any) : Statement {
   public fun set(column: Any): Update = set(column, ":${Expr(column)}")
 
   public fun from(vararg sources: Any): Update = apply {
-    from.addAll(sources.map { Expr(it) })
+    from.addAll(sources.map { Expr(renderTarget(it)) })
   }
 
   public fun where(expr: Any): Update = apply {
@@ -132,13 +132,13 @@ public class Update(target: Any) : Statement {
 }
 
 public class Delete(target: Any) : Statement {
-  private val table = Expr(target)
+  private val table = Expr(renderTarget(target))
   private val using = mutableListOf<Expr>()
   private var where: Expr? = null
   private val returns: MutableList<Expr> = mutableListOf()
 
   public fun using(vararg sources: Any): Delete = apply {
-    using.addAll(sources.map { Expr(it) })
+    using.addAll(sources.map { Expr(renderTarget(it)) })
   }
 
   public fun where(expr: Any): Delete = apply {

@@ -2,7 +2,6 @@ package io.github.duartqx.ddql
 
 import io.github.duartqx.ddql.sql.DefaultExprStrategy
 import io.github.duartqx.ddql.sql.ExprStrategy
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Holds the global ddql configuration.
@@ -10,9 +9,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * The strategy is global and belongs to startup. Set it once before any statement is built.
  */
 public object DdqlConfig {
-  private val strategySet = AtomicBoolean(false)
+  private var installed: ExprStrategy? = null
 
   @Volatile
+  @PublishedApi
   @get:JvmSynthetic
   @set:JvmSynthetic
   internal var strategy: ExprStrategy = DefaultExprStrategy
@@ -20,11 +20,19 @@ public object DdqlConfig {
   /**
    * Sets the global strategy.
    *
-   * @throws IllegalStateException if the strategy is already set.
+   * A later call with an equal strategy keeps the first strategy.
+   *
+   * @throws IllegalStateException if a different strategy is already set.
    */
+  @Synchronized
   public fun useStrategy(strategy: ExprStrategy) {
-    check(strategySet.compareAndSet(false, true)) { "The ddql strategy is already set" }
+    val current = installed
+    if (current == null) {
+      installed = strategy
+      this.strategy = strategy
+      return
+    }
 
-    this.strategy = strategy
+    check(current == strategy) { "A different ddql strategy is already set" }
   }
 }
