@@ -103,18 +103,18 @@ class JpaExprStrategyTest {
 
   @Test
   fun `property resolves to a snake case column`() {
-    assertEquals("created_at", DdqlConfig.strategy.resolve(User::createdAt))
+    assertEquals("created_at", User::createdAt.column)
   }
 
   @Test
   fun `property resolves to its column annotation`() {
-    assertEquals("user_name", DdqlConfig.strategy.resolve(User::fullName))
+    assertEquals("user_name", User::fullName.column)
   }
 
   @Test
   fun `property resolves to its join column annotation`() {
-    assertEquals("merchant_id", DdqlConfig.strategy.resolve(Invoice::merchant))
-    assertEquals("account_id", DdqlConfig.strategy.resolve(Invoice::account))
+    assertEquals("merchant_id", Invoice::merchant.column)
+    assertEquals("account_id", Invoice::account.column)
   }
 
   @Test
@@ -133,30 +133,30 @@ class JpaExprStrategyTest {
 
   @Test
   fun `entity resolves to a pluralized snake case table`() {
-    assertEquals("users", DdqlConfig.strategy.resolve(User::class))
-    assertEquals("user_profiles", DdqlConfig.strategy.resolve(UserProfile::class))
+    assertEquals("users", User::class.table)
+    assertEquals("user_profiles", UserProfile::class.table)
   }
 
   @Test
   fun `entity resolves to its table annotation`() {
-    assertEquals("accounts_table", DdqlConfig.strategy.resolve(Account::class))
+    assertEquals("accounts_table", Account::class.table)
   }
 
   @Test
   fun `naming strategy is configurable`() {
     DdqlConfig.strategy = JpaExprStrategy(ColumnNamingStrategy { name -> name.uppercase() })
 
-    assertEquals("CREATEDAT", DdqlConfig.strategy.resolve(User::createdAt))
+    assertEquals("CREATEDAT", User::createdAt.column)
   }
 
   @Test
   fun `invalid column name is rejected`() {
-    assertFailsWith<IllegalArgumentException> { DdqlConfig.strategy.resolve(InvalidColumn::value) }
+    assertFailsWith<IllegalArgumentException> { InvalidColumn::value.column }
   }
 
   @Test
   fun `invalid table name is rejected`() {
-    assertFailsWith<IllegalArgumentException> { DdqlConfig.strategy.resolve(InvalidTable::class) }
+    assertFailsWith<IllegalArgumentException> { InvalidTable::class.table }
   }
 
   @Test
