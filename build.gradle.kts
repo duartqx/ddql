@@ -73,7 +73,7 @@ tasks.test {
     }
 }
 
-tasks.named("publishAggregationToCentralPortal") { dependsOn(tasks.check) }
+tasks.named("publishAggregationToCentralPortal") { dependsOn(tasks.check, "e2e") }
 
 publishing {
     publications {
