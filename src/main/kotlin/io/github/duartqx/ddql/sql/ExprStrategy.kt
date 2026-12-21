@@ -3,22 +3,23 @@ package io.github.duartqx.ddql.sql
 import io.github.duartqx.ddql.Statement
 
 /** Resolves a value into a SQL expression. */
-public interface ExprStrategy {
+public abstract class ExprStrategy internal constructor() {
   /** Returns the SQL for the given value. */
-  public fun resolve(value: Any?): String
+  @JvmSynthetic internal abstract fun resolve(value: Any?): String
 
   /**
    * Returns the named parameter for a value that stands for a bound parameter, or `null` when the
    * value is not a bound parameter.
    */
-  public fun resolveParameter(value: Any?): String? = null
+  @JvmSynthetic internal open fun resolveParameter(value: Any?): String? = null
 
   /** Returns the value the executor binds for a bound value. */
-  public fun resolveValue(value: Any?): Any? = value
+  @JvmSynthetic internal open fun resolveValue(value: Any?): Any? = value
 }
 
 /** Resolves strings, statements, aliases, and any other value through `toString`. */
-public object DefaultExprStrategy : ExprStrategy {
+public object DefaultExprStrategy : ExprStrategy() {
+  @JvmSynthetic
   override fun resolve(value: Any?): String =
       when (value) {
         is String -> value

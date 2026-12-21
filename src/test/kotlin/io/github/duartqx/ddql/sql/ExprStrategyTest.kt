@@ -19,7 +19,7 @@ class ExprStrategyTest {
   @Test
   fun `custom strategy resolves values`() {
     DdqlConfig.strategy =
-        object : ExprStrategy {
+        object : ExprStrategy() {
           override fun resolve(value: Any?): String =
               if (value is Int) "column_$value" else DefaultExprStrategy.resolve(value)
         }
@@ -30,7 +30,7 @@ class ExprStrategyTest {
   @Test
   fun `custom strategy resolves bound values`() {
     DdqlConfig.strategy =
-        object : ExprStrategy {
+        object : ExprStrategy() {
           override fun resolve(value: Any?): String = DefaultExprStrategy.resolve(value)
 
           override fun resolveValue(value: Any?): Any? = (value as String).lowercase()
@@ -51,7 +51,7 @@ class ExprStrategyTest {
   @Test
   fun `strategy output passes the safety check`() {
     DdqlConfig.strategy =
-        object : ExprStrategy {
+        object : ExprStrategy() {
           override fun resolve(value: Any?): String = "users; drop table users"
         }
 
