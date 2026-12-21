@@ -40,6 +40,31 @@ java {
 
 tasks.withType<JavaCompile>().configureEach { options.release.set(17) }
 
+val e2e =
+    sourceSets.create("e2e") {
+        compileClasspath += sourceSets.main.get().output
+        runtimeClasspath += sourceSets.main.get().output
+    }
+
+configurations[e2e.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+configurations[e2e.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+
+dependencies {
+    "e2eImplementation"("org.springframework:spring-jdbc:7.0.10")
+    "e2eImplementation"("org.testcontainers:postgresql:1.21.4")
+    "e2eImplementation"("org.postgresql:postgresql:42.7.14")
+}
+
+tasks.register<Test>("e2e") {
+    testClassesDirs = e2e.output.classesDirs
+    classpath = e2e.runtimeClasspath
+    useJUnitPlatform()
+
+    testLogging {
+        events("passed", "skipped", "failed", "standardOut", "standardError")
+    }
+}
+
 tasks.test {
     useJUnitPlatform()
 
