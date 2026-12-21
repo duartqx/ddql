@@ -428,18 +428,34 @@ class JpaExprStrategyTest {
             "p_note" to null,
         )
 
-    assertEquals(FeedingId("feeding_1"), row[p, Feeding::feedingId])
-    assertEquals(FeedingState.OPEN, row[p, Feeding::status])
-    assertEquals(250L, row[p, Feeding::amount])
-    assertNull(row[p, Feeding::note])
+    assertEquals(FeedingId("feeding_1"), row.required(p, Feeding::feedingId))
+    assertEquals(FeedingState.OPEN, row.required(p, Feeding::status))
+    assertEquals(250L, row.required(p, Feeding::amount))
+    assertNull(row.optional(p, Feeding::note))
   }
 
   @Test
   fun `result set read rejects a value that does not fit its property`() {
     val p = alias("p")
 
-    assertFailsWith<NullPointerException> { resultSetOf("p_amount" to null)[p, Feeding::amount] }
-    assertFailsWith<ClassCastException> { resultSetOf("p_amount" to "250")[p, Feeding::amount] }
+    assertFailsWith<IllegalStateException> {
+      resultSetOf("p_amount" to null).required(p, Feeding::amount)
+    }
+    assertFailsWith<ClassCastException> {
+      resultSetOf("p_amount" to "250").required(p, Feeding::amount)
+    }
+  }
+
+  @Test
+  fun `result set reads a null column of a non-null property as null`() {
+    DdqlConfig.strategy = JpaExprStrategy(converters = listOf(FeedingIdConverter()))
+    val p = alias("p")
+
+    assertNull(resultSetOf("p_feeding_id" to null).optional(p, Feeding::feedingId))
+    assertEquals(
+        FeedingId("feeding_1"),
+        resultSetOf("p_feeding_id" to "feeding_1").optional(p, Feeding::feedingId),
+    )
   }
 
   @Test
