@@ -138,7 +138,7 @@ import io.github.duartqx.ddql.DdqlConfig
 import io.github.duartqx.ddql.jpa.JpaExprStrategy
 import io.github.duartqx.ddql.jpa.eq
 
-DdqlConfig.strategy = JpaExprStrategy()
+DdqlConfig.useStrategy(JpaExprStrategy())
 
 val query = stmt {
     select(User::id) {
@@ -156,7 +156,7 @@ val insert = stmt {
 }
 ```
 
-The strategy reads `@Table(name)` and `@Column(name)` when present. Otherwise it converts the class name to a pluralized snake_case table name and the property name to a snake_case column name. A property in a `values` call becomes its named parameter, such as `:created_at`. Pass a `TableNamingStrategy` or `ColumnNamingStrategy` to the constructor to change the conversion. `DdqlConfig.strategy` is global and belongs to startup.
+The strategy reads `@Table(name)` and `@Column(name)` when present. Otherwise it converts the class name to a pluralized snake_case table name and the property name to a snake_case column name. A property in a `values` call becomes its named parameter, such as `:created_at`. Pass a `TableNamingStrategy` or `ColumnNamingStrategy` to the constructor to change the conversion. `DdqlConfig.useStrategy` sets the global strategy once at startup, and a second call throws.
 
 ## Java
 

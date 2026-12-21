@@ -32,7 +32,7 @@ public class JpaExprStrategy(
     private val tableNamingStrategy: TableNamingStrategy = SnakeCaseTableNamingStrategy,
     private val fallback: ExprStrategy = DefaultExprStrategy,
     converters: List<AttributeConverter<*, *>> = emptyList(),
-) : ExprStrategy {
+) : ExprStrategy() {
   private val attributeConverters: List<Pair<KClass<*>, AttributeConverter<*, *>>> =
       converters.map { converter ->
         val attributeType =
@@ -51,6 +51,7 @@ public class JpaExprStrategy(
         attributeType to converter
       }
 
+  @JvmSynthetic
   override fun resolve(value: Any?): String =
       when (value) {
         is KProperty1<*, *> -> columnName(value)
@@ -58,12 +59,14 @@ public class JpaExprStrategy(
         else -> fallback.resolve(value)
       }
 
+  @JvmSynthetic
   override fun resolveParameter(value: Any?): String? =
       when (value) {
         is KProperty1<*, *> -> ":${columnName(value)}"
         else -> fallback.resolveParameter(value)
       }
 
+  @JvmSynthetic
   override fun resolveValue(value: Any?): Any? {
     val converter = attributeConverters.firstOrNull { (type, _) -> type.isInstance(value) }?.second
     val entity = value?.let { instance ->
