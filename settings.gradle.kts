@@ -12,6 +12,6 @@ nmcpSettings {
     centralPortal {
         username.set(centralPortalUsername)
         password.set(centralPortalPassword)
-        publishingType.set("USER_MANAGED")
+        publishingType.set("AUTOMATIC")
     }
 }
