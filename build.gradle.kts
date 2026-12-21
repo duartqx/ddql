@@ -48,6 +48,8 @@ tasks.test {
     }
 }
 
+tasks.named("publishAggregationToCentralPortal") { dependsOn(tasks.check) }
+
 publishing {
     publications {
         register<MavenPublication>("maven") {
