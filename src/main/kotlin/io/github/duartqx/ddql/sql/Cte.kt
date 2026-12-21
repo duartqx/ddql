@@ -6,7 +6,9 @@ public typealias CteStatement = Pair<Any, Statement>
 
 public typealias CteStatements = List<CteStatement>
 
-public open class Cte(
+public open class Cte
+@JvmOverloads
+constructor(
     private val ctes: CteStatements,
     private val primary: Statement,
     private val prefix: String = "with",
