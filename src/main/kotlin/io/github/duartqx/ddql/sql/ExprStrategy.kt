@@ -24,7 +24,6 @@ public object DefaultExprStrategy : ExprStrategy() {
       when (value) {
         is String -> value
         is Statement -> value.toStatementString()
-        is Pair<*, *> -> "${Expr(value.first)} as ${Expr(value.second)}"
         else -> value.toString()
       }
 }

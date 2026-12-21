@@ -7,11 +7,14 @@ import io.github.duartqx.ddql.Statement
 /**
  * Builds SQL SELECT statements using a fluent Kotlin DSL.
  *
+ * A selected column is selected under its [Expr.label], so `c.id` renders `c.id as c_id`. An `as`
+ * alias replaces the label.
+ *
  * Supports common query clauses, including CTEs, joins, filtering, grouping, aggregation, and
  * ordering.
  */
 public open class Select(vararg columns: Any) : Statement {
-  private var selection = columns.joinToString(", ", transform = { Expr(it) }).ifEmpty { "*" }
+  private var selection = columns.joinToString(", ") { Expr(it).toSelectString() }.ifEmpty { "*" }
   private var table: Expr? = null
   private var whereClause = ""
   private var groupByClause = ""
@@ -204,11 +207,11 @@ internal fun MutableList<OrderStatement>.toStatementString(): String =
  * a FROM item renders as is.
  */
 internal fun renderTarget(target: Any): String =
-    when {
-      target is Lateral -> target.toStatementString()
-      target is Statement -> "(${target.toStatementString()})"
-      target is Pair<*, *> && target.first is Statement ->
-          "(${Expr(target.first)}) as ${Expr(target.second)}"
+    when (target) {
+      is Lateral,
+      is Expr,
+      is Alias -> target.toStatementString()
+      is Statement -> "(${target.toStatementString()})"
       else -> "${Expr(target)}"
     }
 

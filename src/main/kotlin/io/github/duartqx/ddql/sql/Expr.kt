@@ -9,18 +9,21 @@ import io.github.duartqx.ddql.Statement
  * Resolves the value through the configured strategy. SQL comments and raw string literals are
  * rejected to encourage the use of named parameters.
  *
- * @param expr The expression source, resolved by the configured strategy.
- * @constructor Creates an expression from the provided value.
+ * @constructor Creates an expression from the provided value, resolved by the configured strategy.
  * @throws IllegalArgumentException if the resulting SQL contains potentially unsafe syntax.
  */
-public class Expr(expr: Any?) : Statement, CharSequence {
-  private val expr: String = run {
-    val rawSql = DdqlConfig.strategy.resolve(expr)
-
-    require(isSafe(rawSql)) { "Potential SQL injection: $rawSql" }
-
-    rawSql
+public class Expr internal constructor(private val expr: String, private val alias: String?) :
+    Statement, CharSequence {
+  init {
+    require(isSafe(expr)) { "Potential SQL injection: $expr" }
   }
+
+  public constructor(
+      expr: Any?
+  ) : this(
+      if (expr is Expr) expr.expr else DdqlConfig.strategy.resolve(expr),
+      (expr as? Expr)?.alias,
+  )
 
   /** Returns the SQL expression. */
   override fun toStatementString(): String = expr
@@ -36,13 +39,27 @@ public class Expr(expr: Any?) : Statement, CharSequence {
   override fun subSequence(startIndex: Int, endIndex: Int): CharSequence =
       expr.subSequence(startIndex, endIndex)
 
+  private val defaultLabel: String
+    get() = expr.replace('.', '_')
+
   /**
-   * The expression with `.` replaced by `_`, such as `c_created_at` for `c.created_at`.
+   * The name of the expression in a select list: the `as` alias, or the expression with `.`
+   * replaced by `_`, such as `c_created_at` for `c.created_at`.
    *
    * @throws IllegalArgumentException if the label is not an identifier.
    */
   public val label: String
-    get() = expr.replace('.', '_').also { require(isIdentifier(it)) { "Invalid label: $it" } }
+    get() = alias ?: defaultLabel.also { require(isIdentifier(it)) { "Invalid label: $it" } }
+
+  /**
+   * Renders the expression as a select list item under its [label].
+   *
+   * An expression that names itself, or whose label is not an identifier, such as `count(*)`,
+   * renders as is.
+   */
+  internal fun toSelectString(): String =
+      if (alias != null || defaultLabel == expr || !isIdentifier(defaultLabel)) expr
+      else "$expr as $defaultLabel"
 
   /**
    * Combines this expression with another using SQL `AND`.
@@ -68,14 +85,17 @@ public class Expr(expr: Any?) : Statement, CharSequence {
 /** Provides SQL aliasing through the Kotlin infix `as` function. */
 public object As {
   /**
-   * Creates an alias for a column or expression.
+   * Creates an alias for a column, expression, or FROM item, or names a CTE statement.
    *
-   * @param alias The alias name.
-   * @return A pair containing the original expression and its alias.
+   * A query statement on either side is wrapped in parentheses.
+   *
+   * @param alias The alias name, or the statement of a CTE.
+   * @return The expression `<this> as <alias>`, labeled by [alias].
    */
-  public infix fun Any.`as`(alias: Any): Pair<Any, Any> = this to alias
-
-  public infix fun Any.`as`(stmt: Statement): Pair<Any, Statement> = this to stmt
+  public infix fun Any.`as`(alias: Any): Expr {
+    val label = renderTarget(alias)
+    return Expr("${renderTarget(this)} as $label", label)
+  }
 }
 
 /** Provides SQL equality comparison operators. */

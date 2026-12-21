@@ -1,33 +1,34 @@
 package io.github.duartqx.ddql;
 
+import io.github.duartqx.ddql.sql.As;
 import io.github.duartqx.ddql.sql.Cte;
+import io.github.duartqx.ddql.sql.Expr;
 import io.github.duartqx.ddql.sql.RecursiveCte;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-import kotlin.Pair;
 
 public final class Ctes {
   private Ctes() {}
 
   public static Cte with(
       Map<String, ? extends Statement> ctes, Supplier<? extends Statement> statement) {
-    return new Cte(pairs(ctes), statement.get());
+    return new Cte(statements(ctes), statement.get());
   }
 
   public static Cte withRecursive(
       Map<String, ? extends Statement> ctes, Supplier<? extends Statement> statement) {
-    return new RecursiveCte(pairs(ctes), statement.get());
+    return new RecursiveCte(statements(ctes), statement.get());
   }
 
-  private static List<Pair<Object, Statement>> pairs(Map<String, ? extends Statement> ctes) {
-    List<Pair<Object, Statement>> pairs = new ArrayList<>();
+  private static List<Expr> statements(Map<String, ? extends Statement> ctes) {
+    List<Expr> statements = new ArrayList<>();
 
     for (Map.Entry<String, ? extends Statement> entry : ctes.entrySet()) {
-      pairs.add(new Pair<>(entry.getKey(), entry.getValue()));
+      statements.add(As.INSTANCE.as(entry.getKey(), entry.getValue()));
     }
 
-    return pairs;
+    return statements;
   }
 }
