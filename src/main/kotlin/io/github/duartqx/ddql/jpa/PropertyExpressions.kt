@@ -91,10 +91,24 @@ public fun alias(entity: KClass<*>, name: String): Alias = Alias(name) { entity.
 /**
  * Reads the column labeled `alias[property].label` as the type of the property, through the
  * configured [JpaExprStrategy].
+ *
+ * @throws IllegalStateException if the column is SQL `NULL`.
  */
-public inline operator fun <reified A> ResultSet.get(alias: Alias, property: KProperty1<*, A>): A =
+public inline fun <reified A : Any> ResultSet.required(
+    alias: Alias,
+    property: KProperty1<*, A?>,
+): A = checkNotNull(optional(alias, property)) { "Column ${alias[property].label} is null" }
+
+/**
+ * Reads the column labeled `alias[property].label` as the type of the property, or `null` when the
+ * column is SQL `NULL`, such as a column of a left join that matched no row.
+ */
+public inline fun <reified A : Any> ResultSet.optional(
+    alias: Alias,
+    property: KProperty1<*, A?>,
+): A? =
     (DdqlConfig.strategy as JpaExprStrategy).readValue(property, getObject(alias[property].label))
-        as A
+        as A?
 
 internal fun <T : Any> requiredParameter(property: KProperty1<T, *>): String =
     requireNotNull(DdqlConfig.strategy.resolveParameter(property)) {
