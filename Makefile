@@ -4,7 +4,7 @@ fmt:
 	@./gradlew spotlessApply -Pversion=$(VERSION)
 
 check:
-	@./gradlew spotlessCheck :test -Pversion=$(VERSION) --rerun-tasks
+	@./gradlew spotlessCheck :test e2e -Pversion=$(VERSION) --rerun-tasks
 
 e2e:
 	@./gradlew e2e -Pversion=$(VERSION) --rerun-tasks
