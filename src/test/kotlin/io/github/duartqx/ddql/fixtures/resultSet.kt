@@ -1,27 +1,7 @@
 package io.github.duartqx.ddql.fixtures
 
-import jakarta.persistence.AttributeConverter
 import java.lang.reflect.Proxy
 import java.sql.ResultSet
-
-data class FeedingId(val value: String)
-
-class FeedingIdConverter : AttributeConverter<FeedingId, String> {
-  override fun convertToDatabaseColumn(attribute: FeedingId): String = attribute.value
-
-  override fun convertToEntityAttribute(dbData: String): FeedingId = FeedingId(dbData)
-}
-
-enum class FeedingState {
-  OPEN
-}
-
-class Feeding {
-  var feedingId: FeedingId = FeedingId("")
-  var status: FeedingState = FeedingState.OPEN
-  var amount: Long = 0
-  var note: String? = null
-}
 
 fun resultSetOf(vararg columns: Pair<String, Any?>): ResultSet {
   val values = mapOf(*columns)

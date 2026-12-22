@@ -905,9 +905,9 @@ class SqlTest {
   @Test
   fun `select coalesce`() {
     assertStatementEquals(
-        "select coalesce(served_at, updated_at, created_at) as fed_at from checkups",
+        "select coalesce(served_at, updated_at, created_at) as fed_at from feedings",
         select(coalesce("served_at", "updated_at", "created_at") `as` "fed_at") {
-          from("checkups")
+          from("feedings")
         },
     )
   }
@@ -920,9 +920,9 @@ class SqlTest {
   @Test
   fun `where compares with current_timestamp`() {
     assertStatementEquals(
-        "select id from checkups where expires_at > current_timestamp",
+        "select id from permits where expires_at > current_timestamp",
         select("id") {
-          from("checkups")
+          from("permits")
           where("expires_at" gt currentTimestamp())
         },
     )

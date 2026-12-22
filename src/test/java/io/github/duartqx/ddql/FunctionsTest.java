@@ -61,8 +61,9 @@ class FunctionsTest {
   @Test
   void buildsCoalesceAndCurrentTimestamp() {
     assertStatementEquals(
-        "select coalesce(served_at, current_timestamp) from checkups",
-        Ddql.select(Functions.coalesce("served_at", Functions.currentTimestamp())).from("checkups"));
+        "select coalesce(served_at, current_timestamp) from feedings",
+        Ddql.select(Functions.coalesce("served_at", Functions.currentTimestamp()))
+            .from("feedings"));
   }
 
   @Test

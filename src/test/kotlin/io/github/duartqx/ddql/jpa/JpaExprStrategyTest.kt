@@ -2,10 +2,10 @@ package io.github.duartqx.ddql.jpa
 
 import io.github.duartqx.ddql.DdqlConfig
 import io.github.duartqx.ddql.delete
-import io.github.duartqx.ddql.fixtures.Feeding
-import io.github.duartqx.ddql.fixtures.FeedingId
-import io.github.duartqx.ddql.fixtures.FeedingIdConverter
-import io.github.duartqx.ddql.fixtures.FeedingState
+import io.github.duartqx.ddql.e2e.zoo.Feeding
+import io.github.duartqx.ddql.e2e.zoo.FeedingId
+import io.github.duartqx.ddql.e2e.zoo.FeedingIdConverter
+import io.github.duartqx.ddql.e2e.zoo.FeedingState
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.fixtures.resultSetOf
 import io.github.duartqx.ddql.insert
@@ -51,8 +51,8 @@ private class UserProfile {
 }
 
 @Entity
-@Table(name = "accounts_table")
-private class Account {
+@Table(name = "rangers_table")
+private class Ranger {
   @Id var id: Long = 0
 }
 
@@ -81,19 +81,15 @@ private class Vet(id: TypeId) {
   @Id val id: TypeId = id
 }
 
-private enum class Status {
-  OPEN
-}
-
 @Table(name = "bad table")
 private class InvalidTable {
   var id: Long = 0
 }
 
 private class Checkup {
-  @JoinColumn(name = "vet_id") var vet: Account = Account()
+  @JoinColumn(name = "vet_id") var vet: Ranger = Ranger()
 
-  @get:JoinColumn(name = "account_id") var account: Account = Account()
+  @get:JoinColumn(name = "ranger_id") var ranger: Ranger = Ranger()
 }
 
 private class InvalidColumn {
@@ -126,7 +122,7 @@ class JpaExprStrategyTest {
   @Test
   fun `property resolves to its join column annotation`() {
     assertEquals("vet_id", Checkup::vet.column)
-    assertEquals("account_id", Checkup::account.column)
+    assertEquals("ranger_id", Checkup::ranger.column)
   }
 
   @Test
@@ -151,7 +147,7 @@ class JpaExprStrategyTest {
 
   @Test
   fun `entity resolves to its table annotation`() {
-    assertEquals("accounts_table", Account::class.table)
+    assertEquals("rangers_table", Ranger::class.table)
   }
 
   @Test
@@ -243,19 +239,19 @@ class JpaExprStrategyTest {
 
   @Test
   fun `entity binds as its id`() {
-    val vet = Account().apply { id = 7 }
-    val where = eq(alias("pt")[Checkup::vet].bind(vet))
+    val vet = Ranger().apply { id = 7 }
+    val where = eq(alias("c")[Checkup::vet].bind(vet))
 
-    assertEquals("pt.vet_id = :pt_vet_id", where.toStatementString())
-    assertEquals(mapOf("pt_vet_id" to 7L), where.params)
+    assertEquals("c.vet_id = :c_vet_id", where.toStatementString())
+    assertEquals(mapOf("c_vet_id" to 7L), where.params)
   }
 
   @Test
   fun `enum binds as its name`() {
-    val where = eq(User::fullName.bind(Status.OPEN))
+    val where = eq(User::fullName.bind(FeedingState.SERVED))
 
     assertEquals("user_name = :user_name", where.toStatementString())
-    assertEquals(mapOf("user_name" to "OPEN"), where.params)
+    assertEquals(mapOf("user_name" to "SERVED"), where.params)
   }
 
   @Test
@@ -308,12 +304,7 @@ class JpaExprStrategyTest {
   fun `in binds a list of entities as their ids`() {
     DdqlConfig.strategy = JpaExprStrategy(converters = listOf(TypeIdConverter()))
 
-    val where =
-        `in`(
-            Checkup::vet.bind(
-                listOf(Vet(TypeId("vet_1")), Vet(TypeId("vet_2")))
-            )
-        )
+    val where = `in`(Checkup::vet.bind(listOf(Vet(TypeId("vet_1")), Vet(TypeId("vet_2")))))
 
     assertStatementEquals("vet_id in (:vet_id_in)", where)
     assertEquals(mapOf("vet_id_in" to listOf("vet_1", "vet_2")), where.params)
@@ -354,15 +345,15 @@ class JpaExprStrategyTest {
 
   @Test
   fun `bound alias names its table as a from and join target`() {
-    val i = alias(Checkup::class, "i")
-    val a = alias(Account::class, "a")
+    val c = alias(Checkup::class, "c")
+    val r = alias(Ranger::class, "r")
 
     assertStatementEquals(
-        "select i.vet_id as i_vet_id from checkups as i " +
-            "left join accounts_table as a on a.id = i.vet_id",
-        select(i[Checkup::vet]) {
-          from(i)
-          join(left(a) on (a[Account::id] eq i[Checkup::vet]))
+        "select c.vet_id as c_vet_id from checkups as c " +
+            "left join rangers_table as r on r.id = c.vet_id",
+        select(c[Checkup::vet]) {
+          from(c)
+          join(left(r) on (r[Ranger::id] eq c[Checkup::vet]))
         },
     )
   }
@@ -378,21 +369,21 @@ class JpaExprStrategyTest {
   @Test
   fun `bound alias names its table as a dml target`() {
     val u = alias(User::class, "u")
-    val a = alias(Account::class, "a")
+    val a = alias(Ranger::class, "a")
 
     assertStatementEquals(
-        "update users as u set user_name = :user_name from accounts_table as a where a.id = u.id",
+        "update users as u set user_name = :user_name from rangers_table as a where a.id = u.id",
         update(u) {
           set(User::fullName, ":user_name")
           from(a)
-          where(a[Account::id] eq u[User::id])
+          where(a[Ranger::id] eq u[User::id])
         },
     )
     assertStatementEquals(
-        "delete from users as u using accounts_table as a where a.id = u.id",
+        "delete from users as u using rangers_table as a where a.id = u.id",
         delete(u) {
           using(a)
-          where(a[Account::id] eq u[User::id])
+          where(a[Ranger::id] eq u[User::id])
         },
     )
     assertEquals(
@@ -419,42 +410,42 @@ class JpaExprStrategyTest {
   @Test
   fun `result set reads a column as the type of its property`() {
     DdqlConfig.strategy = JpaExprStrategy(converters = listOf(FeedingIdConverter()))
-    val p = alias("p")
+    val f = alias("f")
     val row =
         resultSetOf(
-            "p_feeding_id" to "feeding_1",
-            "p_status" to "OPEN",
-            "p_amount" to 250L,
-            "p_note" to null,
+            "f_feeding_id" to "feeding_1",
+            "f_state" to "SERVED",
+            "f_requested_grams" to 250L,
+            "f_note" to null,
         )
 
-    assertEquals(FeedingId("feeding_1"), row.required(p, Feeding::feedingId))
-    assertEquals(FeedingState.OPEN, row.required(p, Feeding::status))
-    assertEquals(250L, row.required(p, Feeding::amount))
-    assertNull(row.optional(p, Feeding::note))
+    assertEquals(FeedingId("feeding_1"), row.required(f, Feeding::feedingId))
+    assertEquals(FeedingState.SERVED, row.required(f, Feeding::state))
+    assertEquals(250L, row.required(f, Feeding::requestedGrams))
+    assertNull(row.optional(f, Feeding::note))
   }
 
   @Test
   fun `result set read rejects a value that does not fit its property`() {
-    val p = alias("p")
+    val f = alias("f")
 
     assertFailsWith<IllegalStateException> {
-      resultSetOf("p_amount" to null).required(p, Feeding::amount)
+      resultSetOf("f_requested_grams" to null).required(f, Feeding::requestedGrams)
     }
     assertFailsWith<ClassCastException> {
-      resultSetOf("p_amount" to "250").required(p, Feeding::amount)
+      resultSetOf("f_requested_grams" to "250").required(f, Feeding::requestedGrams)
     }
   }
 
   @Test
   fun `result set reads a null column of a non-null property as null`() {
     DdqlConfig.strategy = JpaExprStrategy(converters = listOf(FeedingIdConverter()))
-    val p = alias("p")
+    val f = alias("f")
 
-    assertNull(resultSetOf("p_feeding_id" to null).optional(p, Feeding::feedingId))
+    assertNull(resultSetOf("f_feeding_id" to null).optional(f, Feeding::feedingId))
     assertEquals(
         FeedingId("feeding_1"),
-        resultSetOf("p_feeding_id" to "feeding_1").optional(p, Feeding::feedingId),
+        resultSetOf("f_feeding_id" to "feeding_1").optional(f, Feeding::feedingId),
     )
   }
 

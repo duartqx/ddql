@@ -10,7 +10,7 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator
 import org.testcontainers.containers.PostgreSQLContainer
 
 object ZooDatabase {
-  private val postgres = PostgreSQLContainer<Nothing>("postgres:17-alpine").apply { start() }
+  private val postgres = PostgreSQLContainer<Nothing>("postgres:19-alpine").apply { start() }
 
   val jdbc: NamedParameterJdbcTemplate
 
@@ -23,8 +23,8 @@ object ZooDatabase {
         }
 
     ResourceDatabasePopulator(
-            ClassPathResource("zoo/schema.sql"),
-            ClassPathResource("zoo/seed.sql"),
+            ClassPathResource("io/github/duartqx/ddql/e2e/zoo/schema.sql"),
+            ClassPathResource("io/github/duartqx/ddql/e2e/zoo/seed.sql"),
         )
         .execute(dataSource)
     DdqlConfig.useStrategy(JpaExprStrategy(converters = zooConverters))
