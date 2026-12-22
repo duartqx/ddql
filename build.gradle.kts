@@ -24,6 +24,9 @@ dependencies {
     testImplementation(kotlin("reflect"))
     testImplementation("jakarta.persistence:jakarta.persistence-api:3.2.0")
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.1")
+    testImplementation("org.springframework:spring-jdbc:7.0.10")
+    testImplementation("org.testcontainers:postgresql:1.21.4")
+    testImplementation("org.postgresql:postgresql:42.7.14")
 }
 
 kotlin {
@@ -40,25 +43,14 @@ java {
 
 tasks.withType<JavaCompile>().configureEach { options.release.set(17) }
 
-val e2e =
-    sourceSets.create("e2e") {
-        compileClasspath += sourceSets.main.get().output
-        runtimeClasspath += sourceSets.main.get().output
-    }
-
-configurations[e2e.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
-configurations[e2e.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
-
-dependencies {
-    "e2eImplementation"("org.springframework:spring-jdbc:7.0.10")
-    "e2eImplementation"("org.testcontainers:postgresql:1.21.4")
-    "e2eImplementation"("org.postgresql:postgresql:42.7.14")
-}
+val testSourceSet = sourceSets.test.get()
 
 tasks.register<Test>("e2e") {
-    testClassesDirs = e2e.output.classesDirs
-    classpath = e2e.runtimeClasspath
+    testClassesDirs = testSourceSet.output.classesDirs
+    classpath = testSourceSet.runtimeClasspath
     useJUnitPlatform()
+
+    filter { includeTestsMatching("io.github.duartqx.ddql.e2e.*") }
 
     testLogging {
         events("passed", "skipped", "failed", "standardOut", "standardError")
@@ -67,6 +59,8 @@ tasks.register<Test>("e2e") {
 
 tasks.test {
     useJUnitPlatform()
+
+    filter { excludeTestsMatching("io.github.duartqx.ddql.e2e.*") }
 
     testLogging {
         events("passed", "skipped", "failed", "standardOut", "standardError")
