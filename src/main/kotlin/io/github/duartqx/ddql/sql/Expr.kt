@@ -234,6 +234,10 @@ public object In {
 
 internal fun namedParam(value: Any): String = ":${Expr(value)}"
 
+private val commentPattern = Regex("(--|#(?!>)|/\\*|\\*/)")
+
+private val jsonbKeyPattern = Regex("(->|->>|#>|#>>)\\s*'[^']*'")
+
 /**
  * Checks whether a SQL expression contains only allowed syntax.
  *
@@ -247,11 +251,10 @@ private fun isSafe(sql: String): Boolean {
   if (sql.contains(";")) return false
 
   // Block SQL comments (--, #, /* ... */, */), but not the JSONB path operators #> and #>>
-  val commentPattern = Regex("(--|#(?!>)|/\\*|\\*/)")
   if (commentPattern.containsMatchIn(sql)) return false
 
   // Allow valid JSONB key accessors (e.g., data->'key' or data->>'key').
-  val jsonbCleaned = sql.replace(Regex("(->|->>|#>|#>>)\\s*'[^']*'"), "___JSONB_KEY___")
+  val jsonbCleaned = sql.replace(jsonbKeyPattern, "___JSONB_KEY___")
 
   // Reject raw string literals.
   return !jsonbCleaned.contains("'")
