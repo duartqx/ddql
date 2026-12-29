@@ -465,6 +465,7 @@ class JpaExprStrategyTest {
   @Test
   fun `use strategy keeps the first of equal strategies and rejects a different one`() {
     val first = JpaExprStrategy(converters = listOf(FeedingIdConverter()))
+    DdqlConfig.strategy = default
 
     DdqlConfig.useStrategy(first)
     DdqlConfig.useStrategy(JpaExprStrategy(converters = listOf(FeedingIdConverter())))

@@ -169,15 +169,15 @@ public open class Select(vararg columns: Any) : Statement {
    * @throws IllegalStateException if two clauses cannot be combined.
    */
   public override fun toStatementString(): String = buildList {
-    val fetchesTies = fetchClause.endsWith("with ties")
-    val groupsRows = "$groupByClause$havingClause".isNotEmpty() || selection.startsWith("distinct ")
     check(limitClause.isEmpty() || fetchClause.isEmpty()) { "limit cannot combine with fetch" }
-    check(!fetchesTies || orderBys.isNotEmpty()) { "fetch with ties requires order by" }
-    check(!fetchesTies || !lockClause.endsWith("skip locked")) {
-      "fetch with ties cannot combine with skip locked"
+    if (fetchClause.endsWith("with ties")) {
+      check(orderBys.isNotEmpty()) { "fetch with ties requires order by" }
+      check(!lockClause.endsWith("skip locked")) { "with ties cannot combine with skip locked" }
     }
-    check(lockClause.isEmpty() || !groupsRows) {
-      "row lock cannot combine with distinct, group by, or having"
+    if (lockClause.isNotEmpty()) {
+      check("$groupByClause$havingClause".isEmpty() && !selection.startsWith("distinct ")) {
+        "row lock cannot combine with distinct, group by, or having"
+      }
     }
     check(windows.distinctBy(NamedWindow::reference).size == windows.size) {
       "select cannot define two windows with the same name"

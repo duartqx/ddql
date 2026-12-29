@@ -18,7 +18,6 @@ public class Insert : Statement {
   private var from: Statement? = null
   private var onConflict: OnConflict? = null
   private var overriding: String? = null
-  private var defaultValues = false
   private val returns: MutableList<Expr> = mutableListOf()
 
   public fun into(dest: Any): Insert = apply {
@@ -34,7 +33,10 @@ public class Insert : Statement {
   }
 
   public fun defaultValues(): Insert = apply {
-    defaultValues = true
+    check(from == null || from == DefaultValues) {
+      "Default values cannot be combined with a source statement"
+    }
+    from = DefaultValues
   }
 
   public fun overridingSystemValue(): Insert = apply {
@@ -46,6 +48,7 @@ public class Insert : Statement {
   }
 
   public fun from(block: () -> Statement): Insert = apply {
+    check(from != DefaultValues) { "Default values cannot be combined with a source statement" }
     from = block()
   }
 
@@ -63,15 +66,15 @@ public class Insert : Statement {
 
   override fun toStatementString(): String {
     check(table?.isNotEmpty() == true) { "You need to provide into what the insert will go" }
-    check(defaultValues || columns.isNotEmpty()) { "You need to provide at least one column" }
-    check(!defaultValues || (columns.isEmpty() && from == null && values.rows.isEmpty())) {
-      "Default values cannot be combined with columns, values, or a source statement"
-    }
-    check(!defaultValues || overriding == null) {
-      "Default values cannot be combined with an overriding clause"
+    if (from == DefaultValues) {
+      check(columns.isEmpty() && overriding == null) {
+        "Default values cannot be combined with columns or an overriding clause"
+      }
+    } else {
+      check(columns.isNotEmpty()) { "You need to provide at least one column" }
     }
     check(from == null || values.rows.isEmpty()) {
-      "You need to provide values or a source statement, not both"
+      "You need to provide values, default values, or a source statement, not more than one"
     }
     check(onConflict?.action !is Do.Select || returns.isNotEmpty()) {
       "On conflict do select requires returning"
@@ -83,8 +86,7 @@ public class Insert : Statement {
             add(columns.joinToString(", ", prefix = "(", postfix = ")") { Expr(it) })
           }
           overriding?.let { add(it) }
-          if (defaultValues) add("default values")
-          else add(from?.toStatementString() ?: boundValues().toStatementString())
+          add((from ?: boundValues()).toStatementString())
           onConflict?.let { add(it.toStatementString()) }
           if (returns.isNotEmpty()) add(returns.joinToString(", ", prefix = "returning "))
         }
@@ -96,6 +98,12 @@ public class Insert : Statement {
   private fun boundValues(): Values =
       if (values.rows.isNotEmpty()) values
       else Values().add(*columns.map { ":${Expr(it)}" }.toTypedArray())
+}
+
+private object DefaultValues : Statement {
+  override fun toStatementString(): String = "default values"
+
+  override fun toString(): String = toStatementString()
 }
 
 public class Update(target: Any) : Statement {
