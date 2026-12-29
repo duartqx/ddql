@@ -7,6 +7,8 @@ public class Window : Statement {
   private var partitionByClause: String? = null
   private var orderByClause: String? = null
   private var frameClause: String? = null
+  private var orderCount = 0
+  private var frame: Frame? = null
 
   /** Sets the PARTITION BY clause. */
   public fun partitionBy(vararg expressions: Any): Window = apply {
@@ -17,10 +19,12 @@ public class Window : Statement {
 
   /** Sets the ORDER BY clause. */
   public fun orderBy(builder: OrderBy.() -> Unit): Window = apply {
-    val clause = OrderBy().apply(builder).toOrderString()
+    val order = OrderBy().apply(builder)
+    val clause = order.toOrderString()
     require(clause.isNotEmpty()) { "window order by requires at least one ordering expression" }
 
     orderByClause = "order by $clause"
+    orderCount = order.count
   }
 
   /** Sets a ROWS frame. */
@@ -35,45 +39,73 @@ public class Window : Statement {
   private fun applyFrame(mode: String, builder: Frame.() -> Unit): Window = apply {
     check(frameClause == null) { "window cannot combine frame clauses" }
 
-    frameClause = Frame(mode).apply(builder).toStatementString()
+    val frame = Frame(mode).apply(builder)
+    frameClause = frame.toStatementString()
+    this.frame = frame
   }
 
-  override fun toStatementString(): String = buildList {
-    partitionByClause?.let(::add)
-    orderByClause?.let(::add)
-    frameClause?.let(::add)
+  override fun toStatementString(): String {
+    check(frame?.requiresOrder != true || orderCount > 0) { "a groups frame requires order by" }
+    check(frame?.requiresSingleOrder != true || orderCount == 1) {
+      "a range frame with an offset requires exactly one order by expression"
+    }
+
+    return listOfNotNull(partitionByClause, orderByClause, frameClause).joinToString(" ")
   }
-      .joinToString(" ")
 
   override fun toString(): String = toStatementString()
 }
 
+/** The position of a frame boundary, declared from the first row of a partition to the last. */
+internal enum class FramePosition {
+  UNBOUNDED_PRECEDING,
+  PRECEDING,
+  CURRENT_ROW,
+  FOLLOWING,
+  UNBOUNDED_FOLLOWING,
+}
+
 /** Represents a boundary in a SQL window frame. */
-public class FrameBound internal constructor(private val sql: String) : Statement {
+public class FrameBound
+internal constructor(private val sql: String, internal val position: FramePosition) : Statement {
   override fun toStatementString(): String = sql
 
   override fun toString(): String = toStatementString()
 }
 
 /** Creates an UNBOUNDED PRECEDING frame boundary. */
-public fun unboundedPreceding(): FrameBound = FrameBound("unbounded preceding")
+public fun unboundedPreceding(): FrameBound =
+    FrameBound("unbounded preceding", FramePosition.UNBOUNDED_PRECEDING)
 
 /** Creates an UNBOUNDED FOLLOWING frame boundary. */
-public fun unboundedFollowing(): FrameBound = FrameBound("unbounded following")
+public fun unboundedFollowing(): FrameBound =
+    FrameBound("unbounded following", FramePosition.UNBOUNDED_FOLLOWING)
 
 /** Creates a CURRENT ROW frame boundary. */
-public fun currentRow(): FrameBound = FrameBound("current row")
+public fun currentRow(): FrameBound = FrameBound("current row", FramePosition.CURRENT_ROW)
 
 /** Creates an offset PRECEDING frame boundary. */
-public fun preceding(offset: Any): FrameBound = FrameBound("${Expr(offset)} preceding")
+public fun preceding(offset: Any): FrameBound =
+    FrameBound("${Expr(offset)} preceding", FramePosition.PRECEDING)
 
 /** Creates an offset FOLLOWING frame boundary. */
-public fun following(offset: Any): FrameBound = FrameBound("${Expr(offset)} following")
+public fun following(offset: Any): FrameBound =
+    FrameBound("${Expr(offset)} following", FramePosition.FOLLOWING)
 
 /** Builds a ROWS, RANGE, or GROUPS frame clause. */
 public class Frame internal constructor(private val mode: String) : Statement {
   private var start: FrameBound? = null
   private var end: FrameBound? = null
+
+  internal val requiresOrder: Boolean
+    get() = mode == "groups"
+
+  internal val requiresSingleOrder: Boolean
+    get() =
+        mode == "range" &&
+            listOfNotNull(start, end).any {
+              it.position == FramePosition.PRECEDING || it.position == FramePosition.FOLLOWING
+            }
 
   /** Starts a bounded frame. */
   public infix fun between(bound: FrameBound): Frame = apply {
@@ -99,6 +131,15 @@ public class Frame internal constructor(private val mode: String) : Statement {
 
   override fun toStatementString(): String {
     val start = requireNotNull(start) { "frame requires a start bound" }
+    val endPosition = end?.position ?: FramePosition.CURRENT_ROW
+    check(start.position != FramePosition.UNBOUNDED_FOLLOWING) {
+      "frame cannot start at unbounded following"
+    }
+    check(endPosition != FramePosition.UNBOUNDED_PRECEDING) {
+      "frame cannot end at unbounded preceding"
+    }
+    check(start.position <= endPosition) { "frame cannot start after its end" }
+
     val bounds = end?.let { "between $start and $it" } ?: "$start"
 
     return "$mode $bounds"

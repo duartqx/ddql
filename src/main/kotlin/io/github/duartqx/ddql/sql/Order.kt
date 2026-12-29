@@ -68,6 +68,9 @@ public class Using(target: Any, operator: Any) : Order(Expr(target)) {
 public class OrderBy : OrderStatement, Statement {
   private val orders = mutableListOf<Order>()
 
+  internal val count: Int
+    get() = orders.size
+
   /** Places NULL values first in the current ordering expression. */
   public val first: NullPlacement
     get() = NullPlacement.First
