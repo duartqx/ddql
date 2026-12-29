@@ -23,6 +23,8 @@ public open class Select(vararg columns: Any) : Statement {
   private var offsetClause = ""
   private var fetchClause = ""
   private var lockClause = ""
+  private var fetchesTies = false
+  private var skipsLocked = false
 
   private val joins = mutableListOf<JoinStatement>()
   private val orderBys = mutableListOf<OrderStatement>()
@@ -132,6 +134,7 @@ public open class Select(vararg columns: Any) : Statement {
    */
   public fun fetch(statement: Fetch): Select = apply {
     fetchClause = statement.toStatementString()
+    fetchesTies = statement.fetchesTies
   }
 
   /**
@@ -142,6 +145,7 @@ public open class Select(vararg columns: Any) : Statement {
    */
   public fun lock(statement: Lock): Select = apply {
     lockClause = statement.toStatementString()
+    skipsLocked = statement.skipsLocked
   }
 
   /** Adds a named WINDOW clause to the query. */
@@ -162,26 +166,35 @@ public open class Select(vararg columns: Any) : Statement {
    * Clauses are assembled in SQL order, omitting those that have not been defined.
    *
    * @return The generated SQL query.
+   * @throws IllegalStateException if two clauses cannot be combined.
    */
-  public override fun toStatementString(): String = buildList {
-    add("select $selection")
-    if (table != null) add("from $table")
-    addAll(joins.map(JoinStatement::toJoinString))
-    add(whereClause)
-    add(groupByClause)
-    add(havingClause)
-    if (windows.isNotEmpty()) {
-      add("window " + windows.joinToString(", ", transform = NamedWindow::toDefinitionString))
+  public override fun toStatementString(): String {
+    check(limitClause.isEmpty() || fetchClause.isEmpty()) {
+      "select cannot combine limit and fetch"
     }
+    check(!fetchesTies || orderBys.isNotEmpty()) { "fetch with ties requires order by" }
+    check(!fetchesTies || !skipsLocked) { "fetch with ties cannot combine with skip locked" }
 
-    if (orderBys.isNotEmpty()) add(orderBys.toStatementString())
-    add(limitClause)
-    add(offsetClause)
-    add(fetchClause)
-    add(lockClause)
+    return buildList {
+          add("select $selection")
+          if (table != null) add("from $table")
+          addAll(joins.map(JoinStatement::toJoinString))
+          add(whereClause)
+          add(groupByClause)
+          add(havingClause)
+          if (windows.isNotEmpty()) {
+            add("window " + windows.joinToString(", ", transform = NamedWindow::toDefinitionString))
+          }
+
+          if (orderBys.isNotEmpty()) add(orderBys.toStatementString())
+          add(limitClause)
+          add(offsetClause)
+          add(fetchClause)
+          add(lockClause)
+        }
+        .filter(String::isNotEmpty)
+        .joinToString(" ")
   }
-      .filter(String::isNotEmpty)
-      .joinToString(" ")
 
   public override fun toString(): String = toStatementString()
 }
@@ -449,6 +462,9 @@ public infix fun Statement.exceptAll(other: Statement): SetOperation =
 public class Lock internal constructor(private val strength: String) : Statement {
   private var waitClause: String? = null
 
+  internal val skipsLocked: Boolean
+    get() = waitClause == "skip locked"
+
   /** Fails the statement when a requested row is already locked. */
   public fun nowait(): Lock = apply {
     check(waitClause == null) { "row lock cannot combine nowait and skip locked" }
@@ -486,6 +502,9 @@ public fun forKeyShare(): Lock = Lock("key share")
 public class Fetch internal constructor(private val direction: String, count: Any) : Statement {
   private val count = Expr(count)
   private var tieClause: String? = null
+
+  internal val fetchesTies: Boolean
+    get() = tieClause == "with ties"
 
   public fun only(): Fetch = apply {
     check(tieClause == null) { "fetch cannot combine only and with ties" }
