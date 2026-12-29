@@ -68,14 +68,10 @@ class SelectClausesTest {
   }
 
   @Test
-  fun `fetch with ties requires order by`() {
+  fun `fetch with ties requires order by and rejects skip locked`() {
     assertFailsWith<IllegalStateException> {
       select { from("users").fetch(first(5).withTies()) }.toStatementString()
     }
-  }
-
-  @Test
-  fun `fetch with ties rejects skip locked`() {
     assertFailsWith<IllegalStateException> {
       select {
         from("users")
