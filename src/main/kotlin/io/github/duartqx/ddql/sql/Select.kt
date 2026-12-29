@@ -185,6 +185,9 @@ public open class Select(vararg columns: Any) : Statement {
     check(!locksRows || (!isDistinct && groupByClause.isEmpty() && havingClause.isEmpty())) {
       "row lock cannot combine with distinct, group by, or having"
     }
+    check(windows.distinctBy(NamedWindow::reference).size == windows.size) {
+      "select cannot define two windows with the same name"
+    }
 
     return buildList {
           add("select $selection")
