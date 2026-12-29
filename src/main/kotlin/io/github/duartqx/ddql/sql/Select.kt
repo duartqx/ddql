@@ -205,8 +205,12 @@ public open class Select(vararg columns: Any) : Statement {
  * @return The formatted ORDER BY clause.
  */
 @JvmName("orderByMutableListToStatementString")
-internal fun MutableList<OrderStatement>.toStatementString(): String =
-    joinToString(", ", prefix = "order by ", transform = OrderStatement::toOrderString)
+internal fun MutableList<OrderStatement>.toStatementString(): String {
+  val orders = map(OrderStatement::toOrderString)
+  require(orders.none(String::isEmpty)) { "order by requires at least one ordering expression" }
+
+  return orders.joinToString(", ", prefix = "order by ")
+}
 
 /**
  * Renders a FROM item.
