@@ -70,6 +70,9 @@ public class Insert : Statement {
     check(from == null || values.rows.isEmpty()) {
       "You need to provide values or a source statement, not both"
     }
+    check(onConflict?.action !is Do.Select || returns.isNotEmpty()) {
+      "On conflict do select requires returning"
+    }
 
     return buildList {
           add("insert into $table")
@@ -230,6 +233,9 @@ public class OnConflict(vararg columns: Any) : Statement {
     }
     check(where == null || (columns.isNotEmpty() && constraint == null)) {
       "On conflict where requires conflict target columns"
+    }
+    check(action is Do.Nothing || constraint != null || columns.isNotEmpty()) {
+      "On conflict do update and do select require conflict columns or a constraint"
     }
 
     return buildList {
