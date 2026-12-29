@@ -6,6 +6,18 @@ import kotlin.test.assertFailsWith
 
 class SelectClausesTest {
   @Test
+  fun `order by requires an ordering expression`() {
+    val users = select("id") { from("users") }
+
+    assertFailsWith<IllegalArgumentException> {
+      select { from("users").orderBy {} }.toStatementString()
+    }
+    assertFailsWith<IllegalArgumentException> {
+      (users union users).orderBy {}.toStatementString()
+    }
+  }
+
+  @Test
   fun `select rejects limit with fetch`() {
     assertFailsWith<IllegalStateException> {
       select { from("users").limit(10).fetch(first(5).only()) }.toStatementString()
