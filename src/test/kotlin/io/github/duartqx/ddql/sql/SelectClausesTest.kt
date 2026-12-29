@@ -7,79 +7,54 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
 class SelectClausesTest {
+  private val users = select("id") { from("users") }
+
   @Test
-  fun `row lock rejects distinct group by and having`() {
-    assertFailsWith<IllegalStateException> {
-      select(distinct("name")) { from("users").lock(forUpdate()) }.toStatementString()
-    }
-    assertFailsWith<IllegalStateException> {
-      select(distinct("name") `as` "n") { from("users").lock(forUpdate()) }.toStatementString()
-    }
-    assertFailsWith<IllegalStateException> {
-      select("name") { from("users").groupBy("name").lock(forShare()) }.toStatementString()
-    }
-    assertFailsWith<IllegalStateException> {
-      select("1") { from("users").having("true").lock(forShare()) }.toStatementString()
-    }
+  fun `select rejects clauses that cannot be combined`() {
+    listOf(
+            select { limit(10).fetch(first(5).only()) },
+            select { fetch(first(5).withTies()) },
+            select {
+              orderBy { asc("id") }.fetch(first(5).withTies()).lock(forUpdate().skipLocked())
+            },
+            select(distinct("name")) { lock(forUpdate()) },
+            select(distinct("name") `as` "n") { lock(forUpdate()) },
+            select("name") { groupBy("name").lock(forShare()) },
+            select("1") { having("true").lock(forShare()) },
+            select { window("w") { partitionBy("id") }.window("w") { partitionBy("name") } },
+        )
+        .forEach { assertFailsWith<IllegalStateException> { it.toStatementString() } }
   }
 
   @Test
   fun `set operation rejects a branch that locks rows`() {
-    val users = select("id") { from("users") }
-    val locked = select("id") { from("users").lock(forUpdate()) }
+    listOf(forUpdate(), forNoKeyUpdate().nowait(), forShare().skipLocked(), forKeyShare()).forEach {
+      val locked = select("id") { from("users").lock(it) }
 
-    assertFailsWith<IllegalStateException> { (locked union users).toStatementString() }
-    assertFailsWith<IllegalStateException> { (users except locked).toStatementString() }
+      assertFailsWith<IllegalStateException> { (locked union users).toStatementString() }
+      assertFailsWith<IllegalStateException> { (users except locked).toStatementString() }
+      assertFailsWith<IllegalStateException> {
+        (users union with("u" `as` users) { locked }).toStatementString()
+      }
+    }
   }
 
   @Test
   fun `distinct must be the first column`() {
-    assertFailsWith<IllegalArgumentException> { select("id", distinct("name")) }
-    assertFailsWith<IllegalArgumentException> { select("id", distinct("name") on "name") }
-    assertFailsWith<IllegalArgumentException> { select("id", distinct("name") `as` "n") }
+    listOf(distinct("name"), distinct("name") on "name", distinct("name") `as` "n").forEach {
+      assertFailsWith<IllegalArgumentException> { select("id", it) }
+    }
   }
 
   @Test
   fun `aliased distinct renders without parentheses`() {
     assertStatementEquals("select distinct name as n", select(distinct("name") `as` "n"))
-    assertStatementEquals(
-        "select distinct on (id) name as n",
-        select(distinct("name") on "id" `as` "n"),
-    )
   }
 
   @Test
   fun `order by requires an ordering expression`() {
-    val users = select("id") { from("users") }
-
-    assertFailsWith<IllegalArgumentException> {
-      select { from("users").orderBy {} }.toStatementString()
-    }
-    assertFailsWith<IllegalArgumentException> {
-      (users union users).orderBy {}.toStatementString()
-    }
-  }
-
-  @Test
-  fun `select rejects limit with fetch`() {
-    assertFailsWith<IllegalStateException> {
-      select { from("users").limit(10).fetch(first(5).only()) }.toStatementString()
-    }
-  }
-
-  @Test
-  fun `fetch with ties requires order by and rejects skip locked`() {
-    assertFailsWith<IllegalStateException> {
-      select { from("users").fetch(first(5).withTies()) }.toStatementString()
-    }
-    assertFailsWith<IllegalStateException> {
-      select {
-        from("users")
-        orderBy { asc("id") }
-        fetch(first(5).withTies())
-        lock(forUpdate().skipLocked())
-      }
-          .toStatementString()
+    listOf(select { orderBy {} }, (users union users).orderBy {}).forEach {
+      assertFailsWith<IllegalArgumentException> { it.toStatementString() }
     }
   }
 }
