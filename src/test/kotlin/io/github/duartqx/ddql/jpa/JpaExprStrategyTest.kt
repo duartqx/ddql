@@ -237,6 +237,12 @@ class JpaExprStrategyTest {
   }
 
   @Test
+  fun `property and entity are rejected without a strategy`() {
+    assertFailsWith<IllegalStateException> { DefaultExprStrategy.resolve(User::fullName) }
+    assertFailsWith<IllegalStateException> { DefaultExprStrategy.resolve(User::class) }
+  }
+
+  @Test
   fun `entity binds as its id`() {
     val vet = Ranger().apply { id = 7 }
     val where = eq(alias("c")[Checkup::vet].bind(vet))
