@@ -13,7 +13,6 @@ import kotlin.jvm.java
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty1
 import kotlin.reflect.full.allSupertypes
-import kotlin.reflect.full.isSuperclassOf
 import kotlin.reflect.full.memberProperties
 import kotlin.reflect.jvm.isAccessible
 import kotlin.reflect.jvm.javaField
@@ -104,7 +103,10 @@ public class JpaExprStrategy(
   internal fun readValue(property: KProperty1<*, *>, value: Any?): Any? {
     if (value == null) return null
     val type = property.returnType.jvmErasure
-    val converter = attributeConverters.firstOrNull { (t, _) -> t.isSuperclassOf(type) }?.second
+    val converter =
+        attributeConverters
+            .firstOrNull { (t, _) -> t.javaObjectType.isAssignableFrom(type.javaObjectType) }
+            ?.second
     return when {
       converter != null ->
           (AttributeConverter<*, *>::convertToEntityAttribute).call(converter, value)

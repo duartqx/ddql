@@ -429,6 +429,15 @@ class JpaExprStrategyTest {
   }
 
   @Test
+  fun `value reads through the converter of its property type`() {
+    val strategy = JpaExprStrategy(converters = listOf(KeeperIdConverter(), LongConverter()))
+
+    assertEquals(250L, strategy.readValue(Feeding::requestedGrams, "250"))
+    assertEquals(250L, strategy.readValue(Feeding::servedGrams, "250"))
+    assertEquals("oats", strategy.readValue(Feeding::note, "oats"))
+  }
+
+  @Test
   fun `result set read rejects a value that does not fit its property`() {
     val f = alias("f")
 
