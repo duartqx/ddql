@@ -79,11 +79,13 @@ public class Insert : Statement {
           overriding?.let { add(it) }
           if (defaultValues) add("default values")
           else add(from?.toStatementString() ?: boundValues().toStatementString())
-          if (onConflict != null) add(onConflict)
+          onConflict?.let { add(it.toStatementString()) }
           if (returns.isNotEmpty()) add(returns.joinToString(", ", prefix = "returning "))
         }
         .joinToString(" ")
   }
+
+  override fun toString(): String = toStatementString()
 
   private fun boundValues(): Values =
       if (values.rows.isNotEmpty()) values
@@ -129,6 +131,8 @@ public class Update(target: Any) : Statement {
         }
         .joinToString(" ")
   }
+
+  override fun toString(): String = toStatementString()
 }
 
 public class Delete(target: Any) : Statement {
@@ -160,6 +164,8 @@ public class Delete(target: Any) : Statement {
         }
         .joinToString(" ")
   }
+
+  override fun toString(): String = toStatementString()
 }
 
 public class Values : Statement {
@@ -184,12 +190,14 @@ public class Values : Statement {
         }
     return "values $formatted"
   }
+
+  override fun toString(): String = toStatementString()
 }
 
 /** Creates a standalone `VALUES` statement with a single row. */
 public fun values(vararg values: Any): Values = Values().add(*values)
 
-public class OnConflict(vararg columns: Any) {
+public class OnConflict(vararg columns: Any) : Statement {
   internal val columns = columns.toList()
   internal var action: Do? = null
   private var constraint: Expr? = null
@@ -215,8 +223,8 @@ public class OnConflict(vararg columns: Any) {
     action = Do.Select().apply(block)
   }
 
-  override fun toString(): String {
-    checkNotNull(action) { "You need to provide values or a update" }
+  override fun toStatementString(): String {
+    val action = checkNotNull(action) { "You need to provide values or a update" }
     check(constraint == null || columns.isEmpty()) {
       "On conflict cannot combine a constraint with columns"
     }
@@ -232,15 +240,19 @@ public class OnConflict(vararg columns: Any) {
             add(columns.joinToString(", ", prefix = "(", postfix = ")") { Expr(it) })
             if (where != null) add("where $where")
           }
-          add(action)
+          add(action.toStatementString())
         }
         .joinToString(" ")
   }
+
+  override fun toString(): String = toStatementString()
 }
 
-public sealed class Do {
+public sealed class Do : Statement {
+  override fun toString(): String = toStatementString()
+
   public class Nothing : Do() {
-    override fun toString(): String = "do nothing"
+    override fun toStatementString(): String = "do nothing"
   }
 
   public class Update : Do() {
@@ -257,7 +269,7 @@ public sealed class Do {
       where = Expr(expr)
     }
 
-    override fun toString(): String {
+    override fun toStatementString(): String {
       check(sets.isNotEmpty()) { "You need to provide what must be set" }
       val sets = sets.joinToString(", ") { "${it.first} = ${it.second}" }
       return buildList {
@@ -292,7 +304,7 @@ public sealed class Do {
       where = Expr(expr)
     }
 
-    override fun toString(): String = buildList {
+    override fun toStatementString(): String = buildList {
       add("do select")
       if (lock != null) add("for $lock")
       if (where != null) add("where $where")

@@ -163,7 +163,7 @@ public open class Select(vararg columns: Any) : Statement {
    *
    * @return The generated SQL query.
    */
-  public override fun toString(): String = buildList {
+  public override fun toStatementString(): String = buildList {
     add("select $selection")
     if (table != null) add("from $table")
     addAll(joins.map(JoinStatement::toJoinString))
@@ -183,12 +183,7 @@ public open class Select(vararg columns: Any) : Statement {
       .filter(String::isNotEmpty)
       .joinToString(" ")
 
-  /**
-   * Returns the generated SQL query as a statement.
-   *
-   * @return The complete SQL query.
-   */
-  public override fun toStatementString(): String = toString()
+  public override fun toString(): String = toStatementString()
 }
 
 /**
@@ -219,9 +214,9 @@ internal fun renderTarget(target: Any): String =
 public class Table(target: Any) : Statement {
   private val table = Expr(if (target is Alias) target.toTableString() else target)
 
-  override fun toString(): String = "table $table"
+  override fun toStatementString(): String = "table $table"
 
-  override fun toStatementString(): String = toString()
+  override fun toString(): String = toStatementString()
 }
 
 /** Creates a standalone `TABLE` statement from a table name or expression. */
@@ -278,7 +273,7 @@ public class Distinct(private val target: Any) : Statement {
   }
 
   /** Returns the DISTINCT or DISTINCT ON expression. */
-  override fun toString(): String {
+  override fun toStatementString(): String {
     val expressions = onExpressions
     return if (expressions == null) {
       "distinct ${Expr(target)}"
@@ -287,8 +282,7 @@ public class Distinct(private val target: Any) : Statement {
     }
   }
 
-  /** Returns the DISTINCT or DISTINCT ON expression as a statement. */
-  override fun toStatementString(): String = toString()
+  override fun toString(): String = toStatementString()
 
   /**
    * Provides SQL DISTINCT FROM comparison operators.
@@ -354,9 +348,9 @@ public fun distinct(expr: Any): Distinct = Distinct(expr)
 
 /** A grouping expression for a SQL GROUP BY clause. */
 public class GroupingExpression internal constructor(private val sql: String) : Statement {
-  override fun toString(): String = sql
-
   override fun toStatementString(): String = sql
+
+  override fun toString(): String = toStatementString()
 }
 
 /** Creates a GROUPING SETS expression from one or more sets. */
@@ -411,7 +405,7 @@ internal constructor(
     offsetClause = "offset ${Expr(count)}"
   }
 
-  override fun toString(): String = buildList {
+  override fun toStatementString(): String = buildList {
     add("(${left.toStatementString()}) $operator (${right.toStatementString()})")
     if (orderBys.isNotEmpty()) add(orderBys.toStatementString())
     add(limitClause)
@@ -420,7 +414,7 @@ internal constructor(
       .filter(String::isNotEmpty)
       .joinToString(" ")
 
-  override fun toStatementString(): String = toString()
+  override fun toString(): String = toStatementString()
 }
 
 /** Combines two statements with SQL `UNION`. */
@@ -468,13 +462,12 @@ public class Lock internal constructor(private val strength: String) : Statement
   }
 
   /** Returns the row locking clause. */
-  override fun toString(): String = buildString {
+  override fun toStatementString(): String = buildString {
     append("for $strength")
     waitClause?.let { append(" $it") }
   }
 
-  /** Returns the row locking clause as a statement. */
-  override fun toStatementString(): String = toString()
+  override fun toString(): String = toStatementString()
 }
 
 /** Creates a `FOR UPDATE` row lock. */
@@ -504,12 +497,12 @@ public class Fetch internal constructor(private val direction: String, count: An
     tieClause = "with ties"
   }
 
-  override fun toString(): String {
+  override fun toStatementString(): String {
     val ties = requireNotNull(tieClause) { "fetch requires only or with ties" }
     return "fetch $direction $count rows $ties"
   }
 
-  override fun toStatementString(): String = toString()
+  override fun toString(): String = toStatementString()
 }
 
 /** Creates a FETCH FIRST clause for the given row count. */

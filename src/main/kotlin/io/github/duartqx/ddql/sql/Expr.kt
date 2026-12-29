@@ -28,8 +28,7 @@ public class Expr internal constructor(private val expr: String, private val ali
   /** Returns the SQL expression. */
   override fun toStatementString(): String = expr
 
-  /** Returns the SQL expression. */
-  override fun toString(): String = expr
+  override fun toString(): String = toStatementString()
 
   override val length: Int
     get() = expr.length
@@ -335,10 +334,9 @@ public object Like {
  */
 public class Quantifier(private val operator: String, private val target: Any) : Statement {
   /** Returns the quantified operand. */
-  override fun toString(): String = "$operator (${Expr(target)})"
+  override fun toStatementString(): String = "$operator (${Expr(target)})"
 
-  /** Returns the quantified operand as a statement. */
-  override fun toStatementString(): String = toString()
+  override fun toString(): String = toStatementString()
 }
 
 /** Creates an `ANY` quantified operand. */

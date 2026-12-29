@@ -45,7 +45,7 @@ public class Case : Statement {
    * @return The generated CASE expression.
    * @throws IllegalArgumentException if no WHEN branches have been defined.
    */
-  override fun toString(): String {
+  override fun toStatementString(): String {
     require(whenStatements.isNotEmpty()) { "Case statement requires options" }
 
     return buildList {
@@ -57,12 +57,7 @@ public class Case : Statement {
         .joinToString(" ")
   }
 
-  /**
-   * Returns the CASE expression as a SQL statement.
-   *
-   * @return The generated CASE expression.
-   */
-  override fun toStatementString(): String = toString()
+  override fun toString(): String = toStatementString()
 }
 
 /**
@@ -88,14 +83,9 @@ public class When(private val expr: Expr) : Statement {
    *
    * @return The generated SQL branch.
    */
-  override fun toString(): String = "when $expr then $then"
+  override fun toStatementString(): String = "when $expr then $then"
 
-  /**
-   * Returns the WHEN/THEN branch as a SQL statement.
-   *
-   * @return The generated SQL branch.
-   */
-  override fun toStatementString(): String = toString()
+  override fun toString(): String = toStatementString()
 }
 
 /**

@@ -15,6 +15,8 @@ public class Where(
 ) : Statement {
   override fun toStatementString(): String = expr.toStatementString()
 
+  override fun toString(): String = toStatementString()
+
   /**
    * Combines this condition with another using SQL `AND`.
    *

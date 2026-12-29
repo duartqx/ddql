@@ -12,14 +12,14 @@ public final class Aliased {
   }
 
   public String toStatementString() {
-    return toString();
-  }
-
-  @Override
-  public String toString() {
     String rendered = new Expr(target).toStatementString();
     String source = target instanceof Statement ? "(" + rendered + ")" : rendered;
 
     return source + " as " + new Expr(alias).toStatementString();
+  }
+
+  @Override
+  public String toString() {
+    return toStatementString();
   }
 }

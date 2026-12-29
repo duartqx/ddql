@@ -24,17 +24,12 @@ public class Exists(public val stmt: Statement, private var negate: Boolean = fa
    *
    * @return The generated SQL expression.
    */
-  override fun toString(): String {
+  override fun toStatementString(): String {
     val prefix = if (negate) "not exists" else "exists"
-    return "$prefix ($stmt)"
+    return "$prefix (${stmt.toStatementString()})"
   }
 
-  /**
-   * Returns the existence expression as a SQL statement.
-   *
-   * @return The generated SQL expression.
-   */
-  override fun toStatementString(): String = toString()
+  override fun toString(): String = toStatementString()
 }
 
 /**

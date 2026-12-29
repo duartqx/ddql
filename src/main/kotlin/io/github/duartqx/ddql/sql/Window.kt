@@ -38,21 +38,21 @@ public class Window : Statement {
     frameClause = Frame(mode).apply(builder).toStatementString()
   }
 
-  override fun toString(): String = buildList {
+  override fun toStatementString(): String = buildList {
     partitionByClause?.let(::add)
     orderByClause?.let(::add)
     frameClause?.let(::add)
   }
       .joinToString(" ")
 
-  override fun toStatementString(): String = toString()
+  override fun toString(): String = toStatementString()
 }
 
 /** Represents a boundary in a SQL window frame. */
 public class FrameBound internal constructor(private val sql: String) : Statement {
-  override fun toString(): String = sql
-
   override fun toStatementString(): String = sql
+
+  override fun toString(): String = toStatementString()
 }
 
 /** Creates an UNBOUNDED PRECEDING frame boundary. */
@@ -97,27 +97,27 @@ public class Frame internal constructor(private val mode: String) : Statement {
     start = bound
   }
 
-  override fun toString(): String {
+  override fun toStatementString(): String {
     val start = requireNotNull(start) { "frame requires a start bound" }
     val bounds = end?.let { "between $start and $it" } ?: "$start"
 
     return "$mode $bounds"
   }
 
-  override fun toStatementString(): String = toString()
+  override fun toString(): String = toStatementString()
 }
 
 /** Represents a named WINDOW clause in a SELECT statement. */
 public class NamedWindow
 internal constructor(private val name: String, private val window: Window) : Statement {
   internal val reference: String
-    get() = Expr(name).toString()
+    get() = Expr(name).toStatementString()
 
-  internal fun toDefinitionString(): String = "$reference as ($window)"
+  internal fun toDefinitionString(): String = "$reference as (${window.toStatementString()})"
 
-  override fun toString(): String = "window ${toDefinitionString()}"
+  override fun toStatementString(): String = "window ${toDefinitionString()}"
 
-  override fun toStatementString(): String = toString()
+  override fun toString(): String = toStatementString()
 }
 
 /** Creates a window specification. */
