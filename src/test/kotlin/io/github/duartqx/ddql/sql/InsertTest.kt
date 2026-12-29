@@ -281,18 +281,18 @@ class InsertTest {
   fun `insert on conflict do update where`() {
     assertStatementEquals(
         buildString {
-          append("insert into users (first_name) values (:first_name) ")
+          append("insert into users as u (first_name) values (:first_name) ")
           append("on conflict (first_name) do update set first_name = :first_name ")
-          append("where first_name = :first_name")
+          append("where u.first_name = :first_name")
         },
         insert {
-          into("users")
+          into("users" `as` "u")
           columns("first_name")
           values(":first_name")
           onConflict("first_name") {
             doUpdate {
               set("first_name", ":first_name")
-              where(eq("first_name"))
+              where("u.first_name" eq ":first_name")
             }
           }
         },
@@ -320,18 +320,18 @@ class InsertTest {
   fun `insert on conflict do select for update where`() {
     assertStatementEquals(
         buildString {
-          append("insert into users (first_name) values (:first_name) ")
+          append("insert into users as u (first_name) values (:first_name) ")
           append("on conflict (first_name) do select for update ")
-          append("where first_name = :first_name returning id")
+          append("where u.first_name = :first_name returning id")
         },
         insert {
-          into("users")
+          into("users" `as` "u")
           columns("first_name")
           values(":first_name")
           onConflict("first_name") {
             doSelect {
               forUpdate()
-              where(eq("first_name"))
+              where("u.first_name" eq ":first_name")
             }
           }
           returning("id")

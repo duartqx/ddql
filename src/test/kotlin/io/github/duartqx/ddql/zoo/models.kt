@@ -1,4 +1,4 @@
-package io.github.duartqx.ddql.e2e.zoo
+package io.github.duartqx.ddql.zoo
 
 import jakarta.persistence.AttributeConverter
 import jakarta.persistence.Column
@@ -24,6 +24,10 @@ data class VisitId(val value: String)
 data class FeedingId(val value: String)
 
 data class PermitId(val value: String)
+
+data class IncidentId(val value: String)
+
+data class DeliveryId(val value: String)
 
 @Converter
 class EnclosureIdConverter : AttributeConverter<EnclosureId, String> {
@@ -60,6 +64,20 @@ class PermitIdConverter : AttributeConverter<PermitId, String> {
   override fun convertToEntityAttribute(dbData: String): PermitId = PermitId(dbData)
 }
 
+@Converter
+class IncidentIdConverter : AttributeConverter<IncidentId, String> {
+  override fun convertToDatabaseColumn(attribute: IncidentId): String = attribute.value
+
+  override fun convertToEntityAttribute(dbData: String): IncidentId = IncidentId(dbData)
+}
+
+@Converter
+class DeliveryIdConverter : AttributeConverter<DeliveryId, String> {
+  override fun convertToDatabaseColumn(attribute: DeliveryId): String = attribute.value
+
+  override fun convertToEntityAttribute(dbData: String): DeliveryId = DeliveryId(dbData)
+}
+
 val zooConverters: List<AttributeConverter<*, *>> =
     listOf(
         EnclosureIdConverter(),
@@ -67,6 +85,8 @@ val zooConverters: List<AttributeConverter<*, *>> =
         VisitIdConverter(),
         FeedingIdConverter(),
         PermitIdConverter(),
+        IncidentIdConverter(),
+        DeliveryIdConverter(),
     )
 
 enum class EnclosureState {
@@ -99,6 +119,16 @@ enum class PermitType {
   RENOVATION,
 }
 
+enum class IncidentKind {
+  INJURY,
+  ESCAPE,
+}
+
+enum class IncidentState {
+  OPEN,
+  RESOLVED,
+}
+
 @Entity
 @Table(name = "enclosures")
 class Enclosure {
@@ -124,6 +154,7 @@ class Animal {
   @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long = 0
   @Column(name = "tag_id") var tagId: String? = null
   @Enumerated(EnumType.STRING) lateinit var state: AnimalState
+  @Column(columnDefinition = "jsonb") var diet: String? = null
   @Column(name = "updated_at") lateinit var updatedAt: Timestamp
 }
 
@@ -131,7 +162,7 @@ class Animal {
 @Table(name = "keepers")
 class Keeper {
   @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long = 0
-  @Column(name = "account_id") var accountId: Long = 0
+  @Column(name = "badge_number") var badgeNumber: Long = 0
 
   @Column(name = "keeper_id")
   @Convert(converter = KeeperIdConverter::class)
@@ -213,6 +244,66 @@ class Permit {
   @ManyToOne @JoinColumn(name = "visit_id") var visit: Visit? = null
   var fee: Long = 0
   @Column(name = "expires_at") var expiresAt: Timestamp? = null
-  @Column(name = "idempotency_key") lateinit var idempotencyKey: String
+  @Column(name = "barcode") lateinit var barcode: String
   @Column(name = "created_at") lateinit var createdAt: Timestamp
+}
+
+@Entity
+@Table(name = "incidents")
+class Incident {
+  @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long = 0
+  @ManyToOne @JoinColumn(name = "keeper_id") lateinit var keeper: Keeper
+
+  @Column(name = "incident_id")
+  @Convert(converter = IncidentIdConverter::class)
+  lateinit var incidentId: IncidentId
+
+  @ManyToOne @JoinColumn(name = "parent") var parent: Incident? = null
+  @ManyToOne @JoinColumn(name = "animal_id") lateinit var animal: Animal
+  @Column(name = "trace_id") lateinit var traceId: String
+  @Column(name = "span_id") lateinit var spanId: String
+  @Column(name = "created_at") lateinit var createdAt: Timestamp
+  @Column(name = "state_updated_at") lateinit var stateUpdatedAt: Timestamp
+  lateinit var body: String
+  @Enumerated(EnumType.STRING) lateinit var state: IncidentState
+  lateinit var origin: String
+  @Enumerated(EnumType.STRING) lateinit var kind: IncidentKind
+}
+
+@Entity
+@Table(name = "deliveries")
+class Delivery {
+  @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long = 0
+
+  @Column(name = "delivery_id")
+  @Convert(converter = DeliveryIdConverter::class)
+  lateinit var deliveryId: DeliveryId
+
+  @ManyToOne @JoinColumn(name = "keeper_id") lateinit var keeper: Keeper
+  lateinit var source: String
+  @Column(name = "source_delivery_id") lateinit var sourceDeliveryId: String
+  @Column(name = "delivered_at") lateinit var deliveredAt: Timestamp
+  @Column(name = "created_at") lateinit var createdAt: Timestamp
+}
+
+@Entity
+class Supply {
+  @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long = 0
+  @ManyToOne @get:JoinColumn(name = "enclosure_id") lateinit var enclosure: Enclosure
+  @ManyToOne @JoinColumn(name = "permit_id") var permit: Permit? = null
+  lateinit var name: String
+  var description: String? = null
+  var quantity: Long = 0
+  var unitPrice: Long = 0
+  var amount: Long = 0
+  lateinit var createdAt: Timestamp
+  lateinit var updatedAt: Timestamp
+}
+
+@Entity
+@Table(name = "turnstiles")
+class Turnstile {
+  @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long = 0
+  var entries: Long = 0
+  @Column(name = "opened_at") lateinit var openedAt: Timestamp
 }

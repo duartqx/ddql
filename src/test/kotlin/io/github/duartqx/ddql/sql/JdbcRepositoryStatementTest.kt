@@ -188,10 +188,10 @@ class JdbcRepositoryStatementTest {
     assertStatementEquals(
         buildString {
           append("insert into permits (permit_id, previous_id, version_type, permit_type, ")
-          append("keeper_id, enclosure_id, fee, expires_at, idempotency_key, created_at) ")
+          append("keeper_id, enclosure_id, fee, expires_at, barcode, created_at) ")
           append("select :permit_id, CAST(:previous_id AS BIGINT), :version_type, :permit_type, ")
           append(":keeper_id, :enclosure_id, :fee, CAST(:expires_at AS TIMESTAMPTZ), ")
-          append(":idempotency_key, CAST(:created_at AS TIMESTAMPTZ) ")
+          append(":barcode, CAST(:created_at AS TIMESTAMPTZ) ")
           append("where (CAST(:previous_id AS BIGINT) is null or exists (select 1 from permits ")
           append("previous where ((previous.id = :previous_id and previous.permit_id = ")
           append(":permit_id) and previous.version_type = :previous_version_type))) ")
@@ -208,7 +208,7 @@ class JdbcRepositoryStatementTest {
               "enclosure_id",
               "fee",
               "expires_at",
-              "idempotency_key",
+              "barcode",
               "created_at",
           )
           from {
@@ -221,7 +221,7 @@ class JdbcRepositoryStatementTest {
                 ":enclosure_id",
                 ":fee",
                 ":expires_at".cast("TIMESTAMPTZ"),
-                ":idempotency_key",
+                ":barcode",
                 ":created_at".cast("TIMESTAMPTZ"),
             ) {
               where(

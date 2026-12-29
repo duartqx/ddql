@@ -19,9 +19,9 @@ class ExprTest {
   @Test
   fun `operators accept expr operands`() {
     assertStatementEquals(
-        "select * from users where u.id = :id",
+        "select * from users as u where u.id = :id",
         select {
-          from("users")
+          from("users" `as` "u")
           where(Expr("u.id") eq Expr(":id"))
         },
     )
@@ -149,10 +149,10 @@ class ExprTest {
   @Test
   fun `collate accepts a collation`() {
     assertStatementEquals(
-        "select * from users order by name collate posix asc",
+        "select * from users order by name collate ucs_basic asc",
         select {
           from("users")
-          orderBy { asc("name" collate "posix") }
+          orderBy { asc("name" collate "ucs_basic") }
         },
     )
   }

@@ -1,4 +1,4 @@
-package io.github.duartqx.ddql.e2e.zoo
+package io.github.duartqx.ddql.e2e
 
 import io.github.duartqx.ddql.jpa.alias
 import io.github.duartqx.ddql.jpa.optional
@@ -14,6 +14,21 @@ import io.github.duartqx.ddql.sql.gte
 import io.github.duartqx.ddql.sql.inner
 import io.github.duartqx.ddql.sql.left
 import io.github.duartqx.ddql.sql.lte
+import io.github.duartqx.ddql.zoo.Animal
+import io.github.duartqx.ddql.zoo.Enclosure
+import io.github.duartqx.ddql.zoo.EnclosureId
+import io.github.duartqx.ddql.zoo.Feeding
+import io.github.duartqx.ddql.zoo.FeedingId
+import io.github.duartqx.ddql.zoo.FeedingState
+import io.github.duartqx.ddql.zoo.Keeper
+import io.github.duartqx.ddql.zoo.KeeperId
+import io.github.duartqx.ddql.zoo.MealType
+import io.github.duartqx.ddql.zoo.Permit
+import io.github.duartqx.ddql.zoo.PermitId
+import io.github.duartqx.ddql.zoo.PermitType
+import io.github.duartqx.ddql.zoo.Visit
+import io.github.duartqx.ddql.zoo.VisitId
+import io.github.duartqx.ddql.zoo.VisitType
 import java.sql.ResultSet
 import java.sql.Timestamp
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate

@@ -1,12 +1,15 @@
-package io.github.duartqx.ddql.e2e.zoo
+package io.github.duartqx.ddql.e2e
 
-import io.github.duartqx.ddql.e2e.fixtures.ZooDatabase
 import io.github.duartqx.ddql.e2e.fixtures.breakfastVisit
 import io.github.duartqx.ddql.e2e.fixtures.dinnerVisit
 import io.github.duartqx.ddql.e2e.fixtures.otherZooPermitVisit
 import io.github.duartqx.ddql.e2e.fixtures.otherZooVisit
 import io.github.duartqx.ddql.e2e.fixtures.permitVisit
 import io.github.duartqx.ddql.e2e.fixtures.zooVisits
+import io.github.duartqx.ddql.zoo.Enclosure
+import io.github.duartqx.ddql.zoo.KeeperId
+import io.github.duartqx.ddql.zoo.VisitType
+import io.github.duartqx.ddql.zoo.ZooDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

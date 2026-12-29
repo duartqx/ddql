@@ -1,7 +1,6 @@
 package io.github.duartqx.ddql.jpa
 
 import io.github.duartqx.ddql.DdqlConfig
-import io.github.duartqx.ddql.e2e.zoo.zooConverters
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.insert
 import io.github.duartqx.ddql.select
@@ -10,6 +9,15 @@ import io.github.duartqx.ddql.sql.Eq.eq
 import io.github.duartqx.ddql.sql.Null.isNull
 import io.github.duartqx.ddql.sql.exists
 import io.github.duartqx.ddql.update
+import io.github.duartqx.ddql.zoo.Animal
+import io.github.duartqx.ddql.zoo.Delivery
+import io.github.duartqx.ddql.zoo.Enclosure
+import io.github.duartqx.ddql.zoo.Feeding
+import io.github.duartqx.ddql.zoo.Incident
+import io.github.duartqx.ddql.zoo.Permit
+import io.github.duartqx.ddql.zoo.Supply
+import io.github.duartqx.ddql.zoo.Visit
+import io.github.duartqx.ddql.zoo.zooConverters
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -97,7 +105,7 @@ class JdbcRepositoryStatementTest {
         insert {
           into(Feeding::class)
           columns(
-              Feeding::keeperId,
+              Feeding::keeper,
               Feeding::feedingId,
               Feeding::mealType,
               Feeding::source,
@@ -109,8 +117,8 @@ class JdbcRepositoryStatementTest {
               Feeding::supplement,
               Feeding::enrichment,
               Feeding::leftovers,
-              Feeding::enclosureId,
-              Feeding::animalId,
+              Feeding::enclosure,
+              Feeding::animal,
               Feeding::keeperReference,
               Feeding::internalReference,
               Feeding::externalReference,
@@ -147,10 +155,10 @@ class JdbcRepositoryStatementTest {
         insert {
           into(Incident::class)
           columns(
-              Incident::keeperId,
+              Incident::keeper,
               Incident::incidentId,
               Incident::parent,
-              Incident::animalId,
+              Incident::animal,
               Incident::traceId,
               Incident::spanId,
               Incident::createdAt,
@@ -160,7 +168,7 @@ class JdbcRepositoryStatementTest {
               Incident::origin,
               Incident::kind,
           )
-          onConflict(Incident::kind, Incident::keeperId, Incident::animalId) { doNothing() }
+          onConflict(Incident::kind, Incident::keeper, Incident::animal) { doNothing() }
           returning(Incident::id)
         },
     )
@@ -180,13 +188,13 @@ class JdbcRepositoryStatementTest {
           into(Delivery::class)
           columns(
               Delivery::deliveryId,
-              Delivery::keeperId,
+              Delivery::keeper,
               Delivery::source,
               Delivery::sourceDeliveryId,
               Delivery::deliveredAt,
               Delivery::createdAt,
           )
-          onConflict(Delivery::keeperId, Delivery::source, Delivery::sourceDeliveryId) {
+          onConflict(Delivery::keeper, Delivery::source, Delivery::sourceDeliveryId) {
             doNothing()
           }
           returning(Delivery::id)
@@ -219,10 +227,10 @@ class JdbcRepositoryStatementTest {
     assertStatementEquals(
         buildString {
           append("insert into permits (permit_id, previous_id, version_type, permit_type, ")
-          append("keeper_id, enclosure_id, fee, expires_at, idempotency_key, created_at) ")
+          append("keeper_id, enclosure_id, fee, expires_at, barcode, created_at) ")
           append("select :permit_id, CAST(:previous_id AS BIGINT), :version_type, :permit_type, ")
           append(":keeper_id, :enclosure_id, :fee, CAST(:expires_at AS TIMESTAMPTZ), ")
-          append(":idempotency_key, CAST(:created_at AS TIMESTAMPTZ) ")
+          append(":barcode, CAST(:created_at AS TIMESTAMPTZ) ")
           append("where (CAST(:previous_id AS BIGINT) is null or exists (select 1 from permits ")
           append("where ((id = :previous_id and permit_id = :permit_id) ")
           append("and version_type = :version_type))) ")
@@ -232,36 +240,36 @@ class JdbcRepositoryStatementTest {
           into(Permit::class)
           columns(
               Permit::permitId,
-              Permit::previousId,
+              Permit::previous,
               Permit::versionType,
               Permit::permitType,
-              Permit::keeperId,
-              Permit::enclosureId,
+              Permit::keeper,
+              Permit::enclosure,
               Permit::fee,
               Permit::expiresAt,
-              Permit::idempotencyKey,
+              Permit::barcode,
               Permit::createdAt,
           )
           from {
             select(
                 Permit::permitId.bound(),
-                Permit::previousId.bound().cast("BIGINT"),
+                Permit::previous.bound().cast("BIGINT"),
                 Permit::versionType.bound(),
                 Permit::permitType.bound(),
-                Permit::keeperId.bound(),
-                Permit::enclosureId.bound(),
+                Permit::keeper.bound(),
+                Permit::enclosure.bound(),
                 Permit::fee.bound(),
                 Permit::expiresAt.bound().cast("TIMESTAMPTZ"),
-                Permit::idempotencyKey.bound(),
+                Permit::barcode.bound(),
                 Permit::createdAt.bound().cast("TIMESTAMPTZ"),
             ) {
               where(
-                  Permit::previousId.bound().cast("BIGINT").isNull() or
+                  Permit::previous.bound().cast("BIGINT").isNull() or
                       exists(
                           select("1") {
                             from(Permit::class)
                             where(
-                                (Permit::id eq Permit::previousId.bound()) and
+                                (Permit::id eq Permit::previous.bound()) and
                                     eq(Permit::permitId) and
                                     eq(Permit::versionType),
                             )
@@ -297,8 +305,8 @@ class JdbcRepositoryStatementTest {
         insert {
           into(Supply::class)
           columns(
-              Supply::enclosureId,
-              Supply::permitId,
+              Supply::enclosure,
+              Supply::permit,
               Supply::name,
               Supply::description,
               Supply::quantity,
@@ -308,8 +316,8 @@ class JdbcRepositoryStatementTest {
               Supply::updatedAt,
           )
           values(
-              Supply::enclosureId.bound().cast("BIGINT"),
-              Supply::permitId.bound().cast("BIGINT"),
+              Supply::enclosure.bound().cast("BIGINT"),
+              Supply::permit.bound().cast("BIGINT"),
               Supply::name.bound(),
               Supply::description.bound(),
               Supply::quantity.bound(),
@@ -319,8 +327,8 @@ class JdbcRepositoryStatementTest {
               Supply::updatedAt.bound().cast("TIMESTAMPTZ"),
           )
           values(
-              Supply::enclosureId.bound().cast("BIGINT"),
-              Supply::permitId.bound().cast("BIGINT"),
+              Supply::enclosure.bound().cast("BIGINT"),
+              Supply::permit.bound().cast("BIGINT"),
               Supply::name.bound(),
               Supply::description.bound(),
               Supply::quantity.bound(),
