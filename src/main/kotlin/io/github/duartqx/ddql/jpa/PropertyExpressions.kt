@@ -112,8 +112,12 @@ public inline fun <reified A : Any> ResultSet.optional(
 
 @PublishedApi
 @JvmSynthetic
-internal fun ResultSet.readColumn(alias: Alias, property: KProperty1<*, *>): Any? =
-    (DdqlConfig.strategy as JpaExprStrategy).readValue(property, getObject(alias[property].label))
+internal fun ResultSet.readColumn(alias: Alias, property: KProperty1<*, *>): Any? {
+  val strategy = DdqlConfig.strategy as JpaExprStrategy
+  val label = "${alias.name}.${strategy.columnName(property)}".replace('.', '_')
+
+  return strategy.readValue(property, getObject(label))
+}
 
 internal fun <T : Any> requiredParameter(property: KProperty1<T, *>): String =
     requireNotNull(DdqlConfig.strategy.resolveParameter(property)) {
