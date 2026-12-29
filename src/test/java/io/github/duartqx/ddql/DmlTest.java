@@ -69,10 +69,12 @@ class DmlTest {
   @Test
   void insertsOnConflictDoSelect() {
     assertStatementEquals(
-        "insert into users (email) values (:email) on conflict (email) do select for update",
+        "insert into users (email) values (:email) on conflict (email) do select for update"
+            + " returning id",
         Ddql.insert(i -> i.into("users").columns("email").values(":email"))
             .onConflict("email")
-            .doSelect(s -> s.forUpdate()));
+            .doSelect(s -> s.forUpdate())
+            .returning("id"));
   }
 
   @Test

@@ -69,13 +69,13 @@ class InsertTest {
         buildString {
           append("insert into users (first_name, last_name) ")
           append("values (:first_name, :last_name) ")
-          append("on conflict do update set first_name = :first_name")
+          append("on conflict (last_name) do update set first_name = :first_name")
         },
         insert {
           into("users")
           columns("first_name, last_name")
           values(":first_name", ":last_name")
-          onConflict { doUpdate { set("first_name", ":first_name") } }
+          onConflict("last_name") { doUpdate { set("first_name", ":first_name") } }
         },
     )
   }
@@ -86,13 +86,13 @@ class InsertTest {
         buildString {
           append("insert into users (first_name, last_name) ")
           append("values (:first_name, :last_name) ")
-          append("on conflict do update set first_name = excluded.first_name")
+          append("on conflict (last_name) do update set first_name = excluded.first_name")
         },
         insert {
           into("users")
           columns("first_name, last_name")
           values(":first_name", ":last_name")
-          onConflict { doUpdate { set("first_name", excluded("first_name")) } }
+          onConflict("last_name") { doUpdate { set("first_name", excluded("first_name")) } }
         },
     )
   }
@@ -304,13 +304,14 @@ class InsertTest {
     assertStatementEquals(
         buildString {
           append("insert into users (first_name) values (:first_name) ")
-          append("on conflict (first_name) do select")
+          append("on conflict (first_name) do select returning id")
         },
         insert {
           into("users")
           columns("first_name")
           values(":first_name")
           onConflict("first_name") { doSelect() }
+          returning("id")
         },
     )
   }
@@ -321,7 +322,7 @@ class InsertTest {
         buildString {
           append("insert into users (first_name) values (:first_name) ")
           append("on conflict (first_name) do select for update ")
-          append("where first_name = :first_name")
+          append("where first_name = :first_name returning id")
         },
         insert {
           into("users")
@@ -333,6 +334,7 @@ class InsertTest {
               where(eq("first_name"))
             }
           }
+          returning("id")
         },
     )
   }
@@ -342,13 +344,14 @@ class InsertTest {
     assertStatementEquals(
         buildString {
           append("insert into users (first_name) values (:first_name) ")
-          append("on conflict (first_name) do select for no key update")
+          append("on conflict (first_name) do select for no key update returning id")
         },
         insert {
           into("users")
           columns("first_name")
           values(":first_name")
           onConflict("first_name") { doSelect { forNoKeyUpdate() } }
+          returning("id")
         },
     )
   }
@@ -358,13 +361,14 @@ class InsertTest {
     assertStatementEquals(
         buildString {
           append("insert into users (first_name) values (:first_name) ")
-          append("on conflict (first_name) do select for share")
+          append("on conflict (first_name) do select for share returning id")
         },
         insert {
           into("users")
           columns("first_name")
           values(":first_name")
           onConflict("first_name") { doSelect { forShare() } }
+          returning("id")
         },
     )
   }
@@ -374,15 +378,67 @@ class InsertTest {
     assertStatementEquals(
         buildString {
           append("insert into users (first_name) values (:first_name) ")
-          append("on conflict (first_name) do select for key share")
+          append("on conflict (first_name) do select for key share returning id")
         },
         insert {
           into("users")
           columns("first_name")
           values(":first_name")
           onConflict("first_name") { doSelect { forKeyShare() } }
+          returning("id")
         },
     )
+  }
+
+  @Test
+  fun `insert on conflict on constraint do update`() {
+    assertStatementEquals(
+        buildString {
+          append("insert into users (first_name) values (:first_name) ")
+          append("on conflict on constraint users_pkey do update set first_name = :first_name")
+        },
+        insert {
+          into("users")
+          columns("first_name")
+          onConflict {
+            onConstraint("users_pkey")
+            doUpdate { set("first_name", ":first_name") }
+          }
+        },
+    )
+  }
+
+  @Test
+  fun `insert rejects a conflict update or select without a target`() {
+    assertFailsWith<IllegalStateException> {
+      insert {
+        into("users")
+        columns("first_name")
+        onConflict { doUpdate { set("first_name", ":first_name") } }
+      }
+          .toStatementString()
+    }
+    assertFailsWith<IllegalStateException> {
+      insert {
+        into("users")
+        columns("first_name")
+        onConflict { doSelect() }
+        returning("id")
+      }
+          .toStatementString()
+    }
+  }
+
+  @Test
+  fun `insert rejects a conflict select without returning`() {
+    assertFailsWith<IllegalStateException> {
+      insert {
+        into("users")
+        columns("first_name")
+        onConflict("first_name") { doSelect() }
+      }
+          .toStatementString()
+    }
   }
 
   @Test
