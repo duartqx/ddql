@@ -93,13 +93,7 @@ public object As {
    */
   public infix fun Any.`as`(alias: Any): Expr {
     val label = (alias as? Alias)?.name ?: renderTarget(alias)
-    val source =
-        when (this) {
-          is Alias -> name
-          is Distinct -> toStatementString()
-          else -> renderTarget(this)
-        }
-    return Expr("$source as $label", label)
+    return Expr("${(this as? Alias)?.name ?: renderTarget(this)} as $label", label)
   }
 }
 

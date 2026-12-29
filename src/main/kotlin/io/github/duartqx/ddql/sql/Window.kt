@@ -20,11 +20,10 @@ public class Window : Statement {
   /** Sets the ORDER BY clause. */
   public fun orderBy(builder: OrderBy.() -> Unit): Window = apply {
     val order = OrderBy().apply(builder)
-    val clause = order.toOrderString()
-    require(clause.isNotEmpty()) { "window order by requires at least one ordering expression" }
+    orderCount = order.orders.size
+    require(orderCount > 0) { "window order by requires at least one ordering expression" }
 
-    orderByClause = "order by $clause"
-    orderCount = order.count
+    orderByClause = "order by $order"
   }
 
   /** Sets a ROWS frame. */
@@ -39,24 +38,26 @@ public class Window : Statement {
   private fun applyFrame(mode: String, builder: Frame.() -> Unit): Window = apply {
     check(frameClause == null) { "window cannot combine frame clauses" }
 
-    val frame = Frame(mode).apply(builder)
-    frameClause = frame.toStatementString()
-    this.frame = frame
+    frame = Frame(mode).apply(builder)
+    frameClause = "$frame"
   }
 
-  override fun toStatementString(): String {
-    check(frame?.requiresOrder != true || orderCount > 0) { "a groups frame requires order by" }
-    check(frame?.requiresSingleOrder != true || orderCount == 1) {
-      "a range frame with an offset requires exactly one order by expression"
+  override fun toStatementString(): String = buildList {
+    check(frame?.mode != "groups" || orderCount > 0) { "a groups frame requires order by" }
+    check(frame?.hasRangeOffset != true || orderCount == 1) {
+      "a range offset requires exactly one order by expression"
     }
 
-    return listOfNotNull(partitionByClause, orderByClause, frameClause).joinToString(" ")
+    partitionByClause?.let(::add)
+    orderByClause?.let(::add)
+    frameClause?.let(::add)
   }
+      .joinToString(" ")
 
   override fun toString(): String = toStatementString()
 }
 
-/** The position of a frame boundary, declared from the first row of a partition to the last. */
+/** Declared from the first row of a partition to the last. */
 internal enum class FramePosition {
   UNBOUNDED_PRECEDING,
   PRECEDING,
@@ -93,19 +94,15 @@ public fun following(offset: Any): FrameBound =
     FrameBound("${Expr(offset)} following", FramePosition.FOLLOWING)
 
 /** Builds a ROWS, RANGE, or GROUPS frame clause. */
-public class Frame internal constructor(private val mode: String) : Statement {
+public class Frame internal constructor(internal val mode: String) : Statement {
   private var start: FrameBound? = null
   private var end: FrameBound? = null
 
-  internal val requiresOrder: Boolean
-    get() = mode == "groups"
-
-  internal val requiresSingleOrder: Boolean
-    get() =
-        mode == "range" &&
-            listOfNotNull(start, end).any {
-              it.position == FramePosition.PRECEDING || it.position == FramePosition.FOLLOWING
-            }
+  internal val hasRangeOffset: Boolean
+    get() {
+      val offsets = setOf(FramePosition.PRECEDING, FramePosition.FOLLOWING)
+      return mode == "range" && (start?.position in offsets || end?.position in offsets)
+    }
 
   /** Starts a bounded frame. */
   public infix fun between(bound: FrameBound): Frame = apply {
@@ -131,15 +128,12 @@ public class Frame internal constructor(private val mode: String) : Statement {
 
   override fun toStatementString(): String {
     val start = requireNotNull(start) { "frame requires a start bound" }
-    val endPosition = end?.position ?: FramePosition.CURRENT_ROW
+    val last = end?.position ?: FramePosition.CURRENT_ROW
+    check(start.position <= last) { "frame cannot start after its end" }
     check(start.position != FramePosition.UNBOUNDED_FOLLOWING) {
       "frame cannot start at unbounded following"
     }
-    check(endPosition != FramePosition.UNBOUNDED_PRECEDING) {
-      "frame cannot end at unbounded preceding"
-    }
-    check(start.position <= endPosition) { "frame cannot start after its end" }
-
+    check(last != FramePosition.UNBOUNDED_PRECEDING) { "frame cannot end at unbounded preceding" }
     val bounds = end?.let { "between $start and $it" } ?: "$start"
 
     return "$mode $bounds"
@@ -152,9 +146,9 @@ public class Frame internal constructor(private val mode: String) : Statement {
 public class NamedWindow
 internal constructor(private val name: String, private val window: Window) : Statement {
   internal val reference: String
-    get() = Expr(name).toStatementString()
+    get() = Expr(name).toString()
 
-  internal fun toDefinitionString(): String = "$reference as (${window.toStatementString()})"
+  internal fun toDefinitionString(): String = "$reference as ($window)"
 
   override fun toStatementString(): String = "window ${toDefinitionString()}"
 

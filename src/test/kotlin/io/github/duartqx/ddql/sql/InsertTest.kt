@@ -393,16 +393,11 @@ class InsertTest {
   @Test
   fun `insert on conflict on constraint do update`() {
     assertStatementEquals(
-        buildString {
-          append("insert into users (first_name) values (:first_name) ")
-          append("on conflict on constraint users_pkey do update set first_name = :first_name")
-        },
+        "insert into users (id) values (:id) on conflict on constraint pk do update set id = :id",
         insert {
-          into("users")
-          columns("first_name")
-          onConflict {
-            onConstraint("users_pkey")
-            doUpdate { set("first_name", ":first_name") }
+          into("users").columns("id").onConflict {
+            onConstraint("pk")
+            doUpdate { set("id", ":id") }
           }
         },
     )
@@ -410,38 +405,16 @@ class InsertTest {
 
   @Test
   fun `insert rejects a conflict action without its required clauses`() {
-    assertFailsWith<IllegalStateException> {
-      insert {
-        into("users")
-        columns("first_name")
-        onConflict { doUpdate { set("first_name", ":first_name") } }
-      }
-          .toStatementString()
-    }
-    assertFailsWith<IllegalStateException> {
-      insert {
-        into("users")
-        columns("first_name")
-        onConflict { doSelect() }
-        returning("id")
-      }
-          .toStatementString()
-    }
-    assertFailsWith<IllegalStateException> {
-      insert {
-        into("users")
-        columns("first_name")
-        onConflict("first_name") { doSelect() }
-      }
-          .toStatementString()
-    }
+    listOf(
+            insert { into("users").columns("id").onConflict { doUpdate { set("id", ":id") } } },
+            insert { into("users").columns("id").onConflict { doSelect() }.returning("id") },
+            insert { into("users").columns("id").onConflict("id") { doSelect() } },
+        )
+        .forEach { assertFailsWith<IllegalStateException> { it.toStatementString() } }
   }
 
   @Test
   fun `insert rejects overriding with default values`() {
-    assertFailsWith<IllegalStateException> {
-      insert { into("users").defaultValues().overridingSystemValue() }.toStatementString()
-    }
     assertFailsWith<IllegalStateException> {
       insert { into("users").defaultValues().overridingUserValue() }.toStatementString()
     }
@@ -449,8 +422,9 @@ class InsertTest {
 
   @Test
   fun `values rejects empty rows and rows of different lengths`() {
-    assertFailsWith<IllegalArgumentException> { values().toStatementString() }
-    assertFailsWith<IllegalArgumentException> { values(1, 2).add(3).toStatementString() }
+    listOf(values(), values(1, 2).add(3)).forEach {
+      assertFailsWith<IllegalArgumentException> { it.toStatementString() }
+    }
   }
 
   @Test

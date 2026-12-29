@@ -14,16 +14,11 @@ import io.github.duartqx.ddql.Statement
  * ordering.
  */
 public open class Select(vararg columns: Any) : Statement {
-  private val selected = columns.map { Expr(it) }
-
   init {
-    require(selected.drop(1).none { it.startsWith("distinct ") }) {
-      "distinct must be the first column"
-    }
+    require(columns.drop(1).none { Expr(it).startsWith("distinct ") }) { "distinct must be first" }
   }
 
-  private val isDistinct = selected.firstOrNull()?.startsWith("distinct ") == true
-  private var selection = selected.joinToString(", ") { it.toSelectString() }.ifEmpty { "*" }
+  private var selection = columns.joinToString(", ") { Expr(it).toSelectString() }.ifEmpty { "*" }
   private var table: Expr? = null
   private var whereClause = ""
   private var groupByClause = ""
@@ -32,11 +27,6 @@ public open class Select(vararg columns: Any) : Statement {
   private var offsetClause = ""
   private var fetchClause = ""
   private var lockClause = ""
-  private var fetchesTies = false
-  private var skipsLocked = false
-
-  internal val locksRows: Boolean
-    get() = lockClause.isNotEmpty()
 
   private val joins = mutableListOf<JoinStatement>()
   private val orderBys = mutableListOf<OrderStatement>()
@@ -146,7 +136,6 @@ public open class Select(vararg columns: Any) : Statement {
    */
   public fun fetch(statement: Fetch): Select = apply {
     fetchClause = statement.toStatementString()
-    fetchesTies = statement.fetchesTies
   }
 
   /**
@@ -157,7 +146,6 @@ public open class Select(vararg columns: Any) : Statement {
    */
   public fun lock(statement: Lock): Select = apply {
     lockClause = statement.toStatementString()
-    skipsLocked = statement.skipsLocked
   }
 
   /** Adds a named WINDOW clause to the query. */
@@ -180,39 +168,39 @@ public open class Select(vararg columns: Any) : Statement {
    * @return The generated SQL query.
    * @throws IllegalStateException if two clauses cannot be combined.
    */
-  public override fun toStatementString(): String {
-    check(limitClause.isEmpty() || fetchClause.isEmpty()) {
-      "select cannot combine limit and fetch"
-    }
+  public override fun toStatementString(): String = buildList {
+    val fetchesTies = fetchClause.endsWith("with ties")
+    val groupsRows = "$groupByClause$havingClause".isNotEmpty() || selection.startsWith("distinct ")
+    check(limitClause.isEmpty() || fetchClause.isEmpty()) { "limit cannot combine with fetch" }
     check(!fetchesTies || orderBys.isNotEmpty()) { "fetch with ties requires order by" }
-    check(!fetchesTies || !skipsLocked) { "fetch with ties cannot combine with skip locked" }
-    check(!locksRows || (!isDistinct && groupByClause.isEmpty() && havingClause.isEmpty())) {
+    check(!fetchesTies || !lockClause.endsWith("skip locked")) {
+      "fetch with ties cannot combine with skip locked"
+    }
+    check(lockClause.isEmpty() || !groupsRows) {
       "row lock cannot combine with distinct, group by, or having"
     }
     check(windows.distinctBy(NamedWindow::reference).size == windows.size) {
       "select cannot define two windows with the same name"
     }
 
-    return buildList {
-          add("select $selection")
-          if (table != null) add("from $table")
-          addAll(joins.map(JoinStatement::toJoinString))
-          add(whereClause)
-          add(groupByClause)
-          add(havingClause)
-          if (windows.isNotEmpty()) {
-            add("window " + windows.joinToString(", ", transform = NamedWindow::toDefinitionString))
-          }
+    add("select $selection")
+    if (table != null) add("from $table")
+    addAll(joins.map(JoinStatement::toJoinString))
+    add(whereClause)
+    add(groupByClause)
+    add(havingClause)
+    if (windows.isNotEmpty()) {
+      add("window " + windows.joinToString(", ", transform = NamedWindow::toDefinitionString))
+    }
 
-          if (orderBys.isNotEmpty()) add(orderBys.toStatementString())
-          add(limitClause)
-          add(offsetClause)
-          add(fetchClause)
-          add(lockClause)
-        }
-        .filter(String::isNotEmpty)
-        .joinToString(" ")
+    if (orderBys.isNotEmpty()) add(orderBys.toStatementString())
+    add(limitClause)
+    add(offsetClause)
+    add(fetchClause)
+    add(lockClause)
   }
+      .filter(String::isNotEmpty)
+      .joinToString(" ")
 
   public override fun toString(): String = toStatementString()
 }
@@ -240,6 +228,7 @@ internal fun renderTarget(target: Any): String =
     when (target) {
       is Alias -> target.toTargetString()
       is Lateral,
+      is Distinct,
       is Expr -> target.toStatementString()
       is Statement -> "(${target.toStatementString()})"
       else -> "${Expr(target)}"
@@ -440,23 +429,22 @@ internal constructor(
     offsetClause = "offset ${Expr(count)}"
   }
 
-  override fun toStatementString(): String {
-    check(listOf(left, right).none { it is Select && it.locksRows }) {
-      "a branch of a set operation cannot lock rows"
-    }
+  override fun toStatementString(): String = buildList {
+    val branches = listOf(left, right).map(Statement::toStatementString)
+    check(branches.none(rowLock::containsMatchIn)) { "a set operation branch cannot lock rows" }
 
-    return buildList {
-          add("(${left.toStatementString()}) $operator (${right.toStatementString()})")
-          if (orderBys.isNotEmpty()) add(orderBys.toStatementString())
-          add(limitClause)
-          add(offsetClause)
-        }
-        .filter(String::isNotEmpty)
-        .joinToString(" ")
+    add(branches.joinToString(" $operator ") { "($it)" })
+    if (orderBys.isNotEmpty()) add(orderBys.toStatementString())
+    add(limitClause)
+    add(offsetClause)
   }
+      .filter(String::isNotEmpty)
+      .joinToString(" ")
 
   override fun toString(): String = toStatementString()
 }
+
+private val rowLock = Regex(" for (update|no key update|share|key share)( nowait| skip locked)?$")
 
 /** Combines two statements with SQL `UNION`. */
 public infix fun Statement.union(other: Statement): SetOperation =
@@ -489,9 +477,6 @@ public infix fun Statement.exceptAll(other: Statement): SetOperation =
  */
 public class Lock internal constructor(private val strength: String) : Statement {
   private var waitClause: String? = null
-
-  internal val skipsLocked: Boolean
-    get() = waitClause == "skip locked"
 
   /** Fails the statement when a requested row is already locked. */
   public fun nowait(): Lock = apply {
@@ -530,9 +515,6 @@ public fun forKeyShare(): Lock = Lock("key share")
 public class Fetch internal constructor(private val direction: String, count: Any) : Statement {
   private val count = Expr(count)
   private var tieClause: String? = null
-
-  internal val fetchesTies: Boolean
-    get() = tieClause == "with ties"
 
   public fun only(): Fetch = apply {
     check(tieClause == null) { "fetch cannot combine only and with ties" }
