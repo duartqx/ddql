@@ -452,6 +452,12 @@ class InsertTest {
   }
 
   @Test
+  fun `values rejects empty rows and rows of different lengths`() {
+    assertFailsWith<IllegalArgumentException> { values().toStatementString() }
+    assertFailsWith<IllegalArgumentException> { values(1, 2).add(3).toStatementString() }
+  }
+
+  @Test
   fun `insert rejects an empty table`() {
     assertFailsWith<IllegalStateException> {
       insert {
