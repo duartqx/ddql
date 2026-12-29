@@ -5,17 +5,9 @@ import io.github.duartqx.ddql.Statement
 /**
  * Represents a table alias that qualifies the columns read through it.
  *
- * An alias bound to a table renders `<table> as <name>` as a FROM or join target. The table
- * resolves when the target renders.
- *
  * @property name The alias name.
  */
-public class Alias
-internal constructor(public val name: String, private val table: (() -> String)?) : Statement {
-
-  /** Creates an alias with the given name. */
-  public constructor(name: String) : this(name, null)
-
+public open class Alias(public val name: String) : Statement {
   override fun toStatementString(): String = name
 
   override fun toString(): String = toStatementString()
@@ -28,9 +20,19 @@ internal constructor(public val name: String, private val table: (() -> String)?
    */
   public operator fun get(column: Any): Expr = Expr("$name.${Expr(column)}")
 
-  internal fun toTableString(): String = if (table == null) name else "${Expr(table())}"
+  internal open fun toTableString(): String = name
 
-  internal fun toTargetString(): String = if (table == null) name else "${toTableString()} as $name"
+  internal open fun toTargetString(): String = name
+}
+
+/**
+ * An alias bound to a table, which renders `<table> as <name>` as a FROM or join target. The table
+ * resolves when the target renders.
+ */
+internal class TableAlias(name: String, private val table: () -> String) : Alias(name) {
+  override fun toTableString(): String = "${Expr(table())}"
+
+  override fun toTargetString(): String = "${toTableString()} as $name"
 }
 
 /** Creates an alias with the given name. */

@@ -5,6 +5,8 @@ import io.github.duartqx.ddql.sql.Alias
 import io.github.duartqx.ddql.sql.As
 import io.github.duartqx.ddql.sql.Bound
 import io.github.duartqx.ddql.sql.Expr
+import io.github.duartqx.ddql.sql.NamedBound
+import io.github.duartqx.ddql.sql.TableAlias
 import java.sql.ResultSet
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty1
@@ -17,14 +19,14 @@ public infix fun <T : Any> KProperty1<T, *>.`as`(alias: Any): Expr {
 
 /** Binds a value to a property, naming the parameter after the column. */
 public fun <T : Any> KProperty1<T, *>.bind(value: Any?): Bound =
-    Bound(Expr(this), requiredParameter(this).removePrefix(":"), value, false)
+    Bound(Expr(this), requiredParameter(this).removePrefix(":"), value)
 
 /** Renders the named parameter of a property, such as `:keeper_id`. */
 public fun <T : Any> KProperty1<T, *>.bound(): Expr = Expr(requiredParameter(this))
 
 /** Binds a value to a property under an explicit parameter name. */
 public fun <T : Any> KProperty1<T, *>.bind(param: String, value: Any?): Bound =
-    Bound(Expr(this), param, value, true)
+    NamedBound(Expr(this), param, value)
 
 /** Compares a property with a value or expression using `=`. */
 public infix fun <T : Any> KProperty1<T, *>.eq(param: Any): Expr =
@@ -86,7 +88,7 @@ public val KClass<*>.table: String
  * Creates an alias bound to the table of an entity, rendered as `<table> as <name>` as a FROM or
  * join target.
  */
-public fun alias(entity: KClass<*>, name: String): Alias = Alias(name) { entity.table }
+public fun alias(entity: KClass<*>, name: String): Alias = TableAlias(name) { entity.table }
 
 /**
  * Reads the column labeled `alias[property].label` as the type of the property, through the

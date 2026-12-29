@@ -11,9 +11,14 @@ import io.github.duartqx.ddql.JoinStatement
  * @property target The table, subquery, or expression to join.
  */
 public sealed class Join(public val target: Any) : JoinStatement {
-  public lateinit var on: Expr
-  private var hasOn = false
+  private var onCondition: Expr? = null
   private var usingColumns: List<Any>? = null
+
+  public var on: Expr
+    get() = checkNotNull(onCondition) { "join requires on or using" }
+    set(value) {
+      onCondition = value
+    }
 
   /**
    * Defines the ON condition for the join.
@@ -24,7 +29,6 @@ public sealed class Join(public val target: Any) : JoinStatement {
   public infix fun on(expr: Any): Join = apply {
     check(usingColumns == null) { "join cannot combine on and using" }
     on = Expr(expr)
-    hasOn = true
   }
 
   /**
@@ -34,7 +38,7 @@ public sealed class Join(public val target: Any) : JoinStatement {
    * @return This join instance.
    */
   public fun using(vararg columns: Any): Join = apply {
-    check(!hasOn) { "join cannot combine on and using" }
+    check(onCondition == null) { "join cannot combine on and using" }
     require(columns.isNotEmpty()) { "join using requires at least one column" }
     usingColumns = columns.toList()
   }
@@ -46,7 +50,6 @@ public sealed class Join(public val target: Any) : JoinStatement {
       return "using (${columns.joinToString(", ") { Expr(it) }})"
     }
 
-    check(hasOn) { "join requires on or using" }
     return "on $on"
   }
 

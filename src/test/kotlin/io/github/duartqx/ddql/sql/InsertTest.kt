@@ -414,10 +414,19 @@ class InsertTest {
   }
 
   @Test
-  fun `insert rejects overriding with default values`() {
-    assertFailsWith<IllegalStateException> {
-      insert { into("users").defaultValues().overridingUserValue() }.toStatementString()
-    }
+  fun `insert rejects default values with another clause`() {
+    listOf<Insert.() -> Unit>(
+            { defaultValues().overridingUserValue() },
+            { defaultValues().columns("id") },
+            { defaultValues().values(1) },
+            { defaultValues().from { select("id") } },
+            { from { select("id") }.defaultValues() },
+        )
+        .forEach { clauses ->
+          assertFailsWith<IllegalStateException> {
+            insert { into("users").clauses() }.toStatementString()
+          }
+        }
   }
 
   @Test

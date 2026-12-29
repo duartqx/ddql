@@ -3,33 +3,27 @@ package io.github.duartqx.ddql.sql
 import io.github.duartqx.ddql.Statement
 
 /**
- * Represents a SQL EXISTS or NOT EXISTS expression.
+ * Represents a SQL EXISTS expression.
  *
  * Wraps a subquery and evaluates whether it returns any rows.
  *
- * @property sql The subquery to evaluate.
- * @param negate Whether to negate the existence check. Defaults to `false`.
+ * @property stmt The subquery to evaluate.
  */
-public class Exists(public val stmt: Statement, private var negate: Boolean = false) : Statement {
+public open class Exists(public val stmt: Statement) : Statement {
 
-  /**
-   * Toggles the existence check between EXISTS and NOT EXISTS.
-   *
-   * @return This expression with its existence check inverted.
-   */
-  public operator fun not(): Exists = apply { negate = !negate }
+  /** Returns the opposite existence check. */
+  public open operator fun not(): Exists = NotExists(stmt)
 
-  /**
-   * Builds and returns the EXISTS or NOT EXISTS expression.
-   *
-   * @return The generated SQL expression.
-   */
-  override fun toStatementString(): String {
-    val prefix = if (negate) "not exists" else "exists"
-    return "$prefix (${stmt.toStatementString()})"
-  }
+  override fun toStatementString(): String = "exists (${stmt.toStatementString()})"
 
   override fun toString(): String = toStatementString()
+}
+
+/** Represents a SQL NOT EXISTS expression. */
+public class NotExists(stmt: Statement) : Exists(stmt) {
+  override fun not(): Exists = Exists(stmt)
+
+  override fun toStatementString(): String = "not ${super.toStatementString()}"
 }
 
 /**

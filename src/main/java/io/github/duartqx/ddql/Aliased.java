@@ -14,8 +14,10 @@ public final class Aliased {
 
   public String toStatementString() {
     String rendered = new Expr(target).toStatementString();
-    boolean isGrouped = target instanceof Statement && !(target instanceof Distinct);
-    String source = isGrouped ? "(" + rendered + ")" : rendered;
+    String source =
+        target instanceof Statement && !(target instanceof Distinct)
+            ? "(" + rendered + ")"
+            : rendered;
 
     return source + " as " + new Expr(alias).toStatementString();
   }

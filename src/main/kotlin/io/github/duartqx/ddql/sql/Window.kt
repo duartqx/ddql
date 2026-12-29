@@ -5,10 +5,8 @@ import io.github.duartqx.ddql.Statement
 /** Builds the contents of a SQL window specification. */
 public class Window : Statement {
   private var partitionByClause: String? = null
-  private var orderByClause: String? = null
+  private var order: OrderBy? = null
   private var frameClause: String? = null
-  private var orderCount = 0
-  private var frame: Frame? = null
 
   /** Sets the PARTITION BY clause. */
   public fun partitionBy(vararg expressions: Any): Window = apply {
@@ -19,11 +17,12 @@ public class Window : Statement {
 
   /** Sets the ORDER BY clause. */
   public fun orderBy(builder: OrderBy.() -> Unit): Window = apply {
-    val order = OrderBy().apply(builder)
-    orderCount = order.orders.size
-    require(orderCount > 0) { "window order by requires at least one ordering expression" }
-
-    orderByClause = "order by $order"
+    order =
+        OrderBy().apply(builder).also {
+          require(it.orders.isNotEmpty()) {
+            "window order by requires at least one ordering expression"
+          }
+        }
   }
 
   /** Sets a ROWS frame. */
@@ -38,24 +37,27 @@ public class Window : Statement {
   private fun applyFrame(mode: String, builder: Frame.() -> Unit): Window = apply {
     check(frameClause == null) { "window cannot combine frame clauses" }
 
-    frame = Frame(mode).apply(builder)
-    frameClause = "$frame"
+    frameClause = Frame(mode).apply(builder).toStatementString()
   }
 
   override fun toStatementString(): String = buildList {
-    check(frame?.mode != "groups" || orderCount > 0) { "a groups frame requires order by" }
-    check(frame?.hasRangeOffset != true || orderCount == 1) {
-      "a range offset requires exactly one order by expression"
+    frameClause?.let {
+      check(!it.startsWith("groups ") || order != null) { "a groups frame requires order by" }
+      check(!rangeOffset.containsMatchIn(it) || order?.orders?.size == 1) {
+        "a range offset requires exactly one order by expression"
+      }
     }
 
     partitionByClause?.let(::add)
-    orderByClause?.let(::add)
+    order?.let { add("order by $it") }
     frameClause?.let(::add)
   }
       .joinToString(" ")
 
   override fun toString(): String = toStatementString()
 }
+
+private val rangeOffset = Regex("(?s)^range .*(?<!unbounded) (preceding|following)")
 
 /** Declared from the first row of a partition to the last. */
 internal enum class FramePosition {
@@ -94,15 +96,9 @@ public fun following(offset: Any): FrameBound =
     FrameBound("${Expr(offset)} following", FramePosition.FOLLOWING)
 
 /** Builds a ROWS, RANGE, or GROUPS frame clause. */
-public class Frame internal constructor(internal val mode: String) : Statement {
+public class Frame internal constructor(private val mode: String) : Statement {
   private var start: FrameBound? = null
   private var end: FrameBound? = null
-
-  internal val hasRangeOffset: Boolean
-    get() {
-      val offsets = setOf(FramePosition.PRECEDING, FramePosition.FOLLOWING)
-      return mode == "range" && (start?.position in offsets || end?.position in offsets)
-    }
 
   /** Starts a bounded frame. */
   public infix fun between(bound: FrameBound): Frame = apply {

@@ -9,8 +9,6 @@ import io.github.duartqx.ddql.sql.ExprStrategy
  * The strategy is global and belongs to startup. Set it once before any statement is built.
  */
 public object DdqlConfig {
-  private var installed: ExprStrategy? = null
-
   @Volatile
   @PublishedApi
   @get:JvmSynthetic
@@ -26,13 +24,10 @@ public object DdqlConfig {
    */
   @Synchronized
   public fun useStrategy(strategy: ExprStrategy) {
-    val current = installed
-    if (current == null) {
-      installed = strategy
-      this.strategy = strategy
-      return
+    when (this.strategy) {
+      DefaultExprStrategy -> this.strategy = strategy
+      strategy -> return
+      else -> error("A different ddql strategy is already set")
     }
-
-    check(current == strategy) { "A different ddql strategy is already set" }
   }
 }

@@ -6,13 +6,10 @@ public typealias CteStatement = Expr
 
 public typealias CteStatements = List<CteStatement>
 
-public open class Cte
-@JvmOverloads
-constructor(
-    private val ctes: CteStatements,
-    private val primary: Statement,
-    private val prefix: String = "with",
-) : Statement {
+public open class Cte(private val ctes: CteStatements, private val primary: Statement) : Statement {
+  protected open val prefix: String
+    get() = "with"
+
   init {
     require(ctes.isNotEmpty()) { "no statements specified" }
   }
@@ -34,8 +31,10 @@ constructor(
   override fun toString(): String = toStatementString()
 }
 
-public class RecursiveCte(cte: CteStatements, endStatement: Statement) :
-    Cte(cte, endStatement, prefix = "with recursive")
+public class RecursiveCte(cte: CteStatements, endStatement: Statement) : Cte(cte, endStatement) {
+  override val prefix: String
+    get() = "with recursive"
+}
 
 public fun with(vararg cte: CteStatement, endStatement: () -> Statement): Cte =
     Cte(cte.toList(), endStatement())

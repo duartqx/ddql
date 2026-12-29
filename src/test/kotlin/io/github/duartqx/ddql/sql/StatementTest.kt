@@ -9,6 +9,7 @@ import io.github.duartqx.ddql.sql.Eq.eq
 import io.github.duartqx.ddql.update
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class StatementTest {
   @Test
@@ -55,6 +56,22 @@ class StatementTest {
         listOf(inner("users") on "true", cross("users"), crossLateral("users"), natural("users"))
 
     joins.forEach { assertEquals(it.toJoinString(), it.toString()) }
+  }
+
+  @Test
+  fun `join takes exactly one condition`() {
+    assertFailsWith<IllegalStateException> { inner("users").toJoinString() }
+    assertFailsWith<IllegalStateException> { inner("users").on("true").using("id") }
+    assertFailsWith<IllegalStateException> { inner("users").using("id").on("true") }
+  }
+
+  @Test
+  fun `not negates exists into a new expression`() {
+    val exists = exists(values(1))
+
+    assertStatementEquals("not exists (values (1))", !exists)
+    assertStatementEquals("exists (values (1))", exists.not().not())
+    assertStatementEquals("exists (values (1))", exists)
   }
 
   @Test
