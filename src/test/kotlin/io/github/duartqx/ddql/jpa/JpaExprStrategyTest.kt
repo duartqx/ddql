@@ -421,6 +421,14 @@ class JpaExprStrategyTest {
   }
 
   @Test
+  fun `result set reads a column under the label of its select item`() {
+    val feedings = alias("zoo.feedings")
+    val label = feedings[Feeding::requestedGrams].label
+
+    assertEquals(250L, resultSetOf(label to 250L).required(feedings, Feeding::requestedGrams))
+  }
+
+  @Test
   fun `result set read rejects a value that does not fit its property`() {
     val f = alias("f")
 
