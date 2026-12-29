@@ -19,6 +19,20 @@ class WhereTest {
   }
 
   @Test
+  fun `where takes a string and a statement as its expression`() {
+    val posts = select("id") { from("posts") }
+
+    assertStatementEquals("deleted_at is null", Where("deleted_at is null"))
+    assertStatementEquals("exists (select id from posts)", Where(exists(posts)))
+    assertStatementEquals("not exists (select id from posts)", Where(!exists(posts)))
+  }
+
+  @Test
+  fun `where rejects an unsafe string`() {
+    assertFailsWith<IllegalArgumentException> { Where("name = 'x'; drop table users") }
+  }
+
+  @Test
   fun `where binds no params by default`() {
     assertEquals(emptyMap(), Where("deleted_at".isNull()).params)
   }

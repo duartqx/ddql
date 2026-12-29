@@ -5,14 +5,17 @@ import io.github.duartqx.ddql.Statement
 /**
  * Represents a condition together with the values it binds.
  *
- * @property expr The condition expression.
+ * @param expr The condition, such as a string, an [Expr], or an [exists] check.
+ * @property expr The condition expression, resolved by the configured strategy.
  * @property params The values bound by [expr], keyed by parameter name.
  * @constructor Creates a condition from an expression and its bindings.
  */
 public class Where(
-    public val expr: Expr,
+    expr: Any,
     public val params: Map<String, Any?> = emptyMap(),
 ) : Statement {
+  public val expr: Expr = expr as? Expr ?: Expr(expr)
+
   override fun toStatementString(): String = expr.toStatementString()
 
   override fun toString(): String = toStatementString()

@@ -5,10 +5,12 @@ import io.github.duartqx.ddql.jpa.alias
 import io.github.duartqx.ddql.jpa.bind
 import io.github.duartqx.ddql.jpa.column
 import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.sql.Eq.eq
 import io.github.duartqx.ddql.sql.Where
 import io.github.duartqx.ddql.sql.and
 import io.github.duartqx.ddql.sql.bind
 import io.github.duartqx.ddql.sql.eq
+import io.github.duartqx.ddql.sql.exists
 import io.github.duartqx.ddql.sql.gt
 import io.github.duartqx.ddql.sql.gte
 import io.github.duartqx.ddql.sql.`in`
@@ -16,7 +18,10 @@ import io.github.duartqx.ddql.sql.lt
 import io.github.duartqx.ddql.sql.lte
 import io.github.duartqx.ddql.sql.neq
 import io.github.duartqx.ddql.sql.or
+import io.github.duartqx.ddql.sql.where
 import io.github.duartqx.ddql.zoo.Enclosure
+import io.github.duartqx.ddql.zoo.Feeding
+import io.github.duartqx.ddql.zoo.MealType
 import io.github.duartqx.ddql.zoo.Visit
 import io.github.duartqx.ddql.zoo.VisitId
 import io.github.duartqx.ddql.zoo.VisitType
@@ -84,6 +89,23 @@ class BoundTest : ZooTest() {
         `in`(v[Visit::visitId].bind(listOf(VisitId("V-1"), VisitId("V-6")))),
     )
     assertVisits(listOf("V-2", "V-4", "V-6"), `in`(v[Visit::enclosure].bind(enclosures)))
+  }
+
+  @Test
+  fun `where takes an exists check with its bindings`() {
+    val f = alias(Feeding::class, "f")
+    val feedings =
+        select(f[Feeding::id]) {
+          from(f)
+          where(f[Feeding::visit] eq v[Visit::id])
+        }
+    val dinner = eq(f[Feeding::mealType].bind(MealType.DINNER))
+
+    assertVisits(listOf("V-2", "V-4"), Where(exists(feedings where dinner), dinner.params))
+    assertVisits(
+        listOf("V-1", "V-3", "V-5", "V-6"),
+        Where(!exists(feedings where dinner), dinner.params),
+    )
   }
 
   @Test
