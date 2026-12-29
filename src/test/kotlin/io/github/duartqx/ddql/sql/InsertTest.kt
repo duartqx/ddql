@@ -442,6 +442,16 @@ class InsertTest {
   }
 
   @Test
+  fun `insert rejects overriding with default values`() {
+    assertFailsWith<IllegalStateException> {
+      insert { into("users").defaultValues().overridingSystemValue() }.toStatementString()
+    }
+    assertFailsWith<IllegalStateException> {
+      insert { into("users").defaultValues().overridingUserValue() }.toStatementString()
+    }
+  }
+
+  @Test
   fun `insert rejects an empty table`() {
     assertFailsWith<IllegalStateException> {
       insert {

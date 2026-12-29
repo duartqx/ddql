@@ -67,6 +67,9 @@ public class Insert : Statement {
     check(!defaultValues || (columns.isEmpty() && from == null && values.rows.isEmpty())) {
       "Default values cannot be combined with columns, values, or a source statement"
     }
+    check(!defaultValues || overriding == null) {
+      "Default values cannot be combined with an overriding clause"
+    }
     check(from == null || values.rows.isEmpty()) {
       "You need to provide values or a source statement, not both"
     }
