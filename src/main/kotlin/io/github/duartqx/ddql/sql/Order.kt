@@ -20,14 +20,14 @@ public sealed class Order(public val target: Any) : OrderStatement, Statement {
     nulls = placement
   }
 
-  override fun toString(): String = buildString {
+  override fun toStatementString(): String = buildString {
     append(Expr("$target $direction"))
     nulls?.let { append(" nulls ${it.sql}") }
   }
 
-  override fun toOrderString(): String = toString()
+  override fun toOrderString(): String = toStatementString()
 
-  override fun toStatementString(): String = toString()
+  override fun toString(): String = toStatementString()
 }
 
 /** NULL placement tokens for the ORDER BY builder. */
@@ -108,11 +108,10 @@ public class OrderBy : OrderStatement, Statement {
    *
    * @return The generated ORDER BY expressions.
    */
-  override fun toString(): String = orders.joinToString(", ") { it.toOrderString() }
+  override fun toStatementString(): String = orders.joinToString(", ") { it.toOrderString() }
 
   /** Returns the ordering expressions. */
-  override fun toOrderString(): String = toString()
+  override fun toOrderString(): String = toStatementString()
 
-  /** Returns the ordering expressions as a SQL statement. */
-  override fun toStatementString(): String = toString()
+  override fun toString(): String = toStatementString()
 }

@@ -18,6 +18,8 @@ internal constructor(public val name: String, private val table: (() -> String)?
 
   override fun toStatementString(): String = name
 
+  override fun toString(): String = toStatementString()
+
   /**
    * Reads a column through the alias.
    *

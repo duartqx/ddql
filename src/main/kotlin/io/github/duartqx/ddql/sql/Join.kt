@@ -49,6 +49,8 @@ public sealed class Join(public val target: Any) : JoinStatement {
     check(hasOn) { "join requires on or using" }
     return "on $on"
   }
+
+  override fun toString(): String = toJoinString()
 }
 
 /**
@@ -144,7 +146,9 @@ public class InnerLateral(target: Any) : Join(target) {
  *
  * @property target The table, subquery, or expression to join.
  */
-public sealed class CrossJoin(public val target: Any) : JoinStatement
+public sealed class CrossJoin(public val target: Any) : JoinStatement {
+  override fun toString(): String = toJoinString()
+}
 
 /**
  * Represents a SQL CROSS JOIN.
@@ -177,6 +181,8 @@ public class Natural(public val target: Any) : JoinStatement {
 
   /** Builds the NATURAL JOIN clause. */
   override fun toJoinString(): String = "natural join ${renderTarget(target)}"
+
+  override fun toString(): String = toJoinString()
 }
 
 /**

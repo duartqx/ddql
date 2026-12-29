@@ -30,6 +30,8 @@ constructor(
     add(primary.toStatementString())
   }
       .joinToString(" ")
+
+  override fun toString(): String = toStatementString()
 }
 
 public class RecursiveCte(cte: CteStatements, endStatement: Statement) :
