@@ -421,6 +421,8 @@ class InsertTest {
             { defaultValues().values(1) },
             { defaultValues().from { select("id") } },
             { from { select("id") }.defaultValues() },
+            { values(1).defaultValues() },
+            { columns("id").from { select("id") }.values(1) },
         )
         .forEach { clauses ->
           assertFailsWith<IllegalStateException> {

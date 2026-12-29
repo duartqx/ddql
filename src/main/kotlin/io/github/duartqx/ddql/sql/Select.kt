@@ -25,8 +25,8 @@ public open class Select(vararg columns: Any) : Statement {
   private var havingClause = ""
   private var limitClause = ""
   private var offsetClause = ""
-  private var fetchClause = ""
-  private var lockClause = ""
+  private var fetch: FetchClause? = null
+  private var lock: LockClause? = null
 
   private val joins = mutableListOf<JoinStatement>()
   private val orderBys = mutableListOf<OrderStatement>()
@@ -135,7 +135,7 @@ public open class Select(vararg columns: Any) : Statement {
    * @return This query instance.
    */
   public fun fetch(statement: Fetch): Select = apply {
-    fetchClause = statement.toStatementString()
+    fetch = statement.clause
   }
 
   /**
@@ -145,7 +145,7 @@ public open class Select(vararg columns: Any) : Statement {
    * @return This query instance.
    */
   public fun lock(statement: Lock): Select = apply {
-    lockClause = statement.toStatementString()
+    lock = statement.clause
   }
 
   /** Adds a named WINDOW clause to the query. */
@@ -169,12 +169,12 @@ public open class Select(vararg columns: Any) : Statement {
    * @throws IllegalStateException if two clauses cannot be combined.
    */
   public override fun toStatementString(): String = buildList {
-    check(limitClause.isEmpty() || fetchClause.isEmpty()) { "limit cannot combine with fetch" }
-    if (fetchClause.endsWith("with ties")) {
+    check(limitClause.isEmpty() || fetch == null) { "limit cannot combine with fetch" }
+    if (fetch is FetchClause.WithTies) {
       check(orderBys.isNotEmpty()) { "fetch with ties requires order by" }
-      check(!lockClause.endsWith("skip locked")) { "with ties cannot combine with skip locked" }
+      check(lock !is LockClause.SkipLocked) { "with ties cannot combine with skip locked" }
     }
-    if (lockClause.isNotEmpty()) {
+    if (lock != null) {
       check("$groupByClause$havingClause".isEmpty() && !selection.startsWith("distinct ")) {
         "row lock cannot combine with distinct, group by, or having"
       }
@@ -196,8 +196,8 @@ public open class Select(vararg columns: Any) : Statement {
     if (orderBys.isNotEmpty()) add(orderBys.toStatementString())
     add(limitClause)
     add(offsetClause)
-    add(fetchClause)
-    add(lockClause)
+    fetch?.let { add(it.toStatementString()) }
+    lock?.let { add(it.toStatementString()) }
   }
       .filter(String::isNotEmpty)
       .joinToString(" ")
@@ -476,27 +476,37 @@ public infix fun Statement.exceptAll(other: Statement): SetOperation =
  * @property strength The lock strength, such as `update` or `share`.
  */
 public class Lock internal constructor(private val strength: String) : Statement {
-  private var waitClause: String? = null
+  internal var clause: LockClause = LockClause.Waiting("for $strength")
+    private set
 
   /** Fails the statement when a requested row is already locked. */
   public fun nowait(): Lock = apply {
-    check(waitClause == null) { "row lock cannot combine nowait and skip locked" }
-    waitClause = "nowait"
+    check(clause is LockClause.Waiting) { "row lock cannot combine nowait and skip locked" }
+    clause = LockClause.Nowait("for $strength nowait")
   }
 
   /** Skips rows that are already locked. */
   public fun skipLocked(): Lock = apply {
-    check(waitClause == null) { "row lock cannot combine nowait and skip locked" }
-    waitClause = "skip locked"
+    check(clause is LockClause.Waiting) { "row lock cannot combine nowait and skip locked" }
+    clause = LockClause.SkipLocked("for $strength skip locked")
   }
 
   /** Returns the row locking clause. */
-  override fun toStatementString(): String = buildString {
-    append("for $strength")
-    waitClause?.let { append(" $it") }
-  }
+  override fun toStatementString(): String = clause.toStatementString()
 
   override fun toString(): String = toStatementString()
+}
+
+internal sealed class LockClause(private val sql: String) : Statement {
+  override fun toStatementString(): String = sql
+
+  override fun toString(): String = toStatementString()
+
+  class Waiting(sql: String) : LockClause(sql)
+
+  class Nowait(sql: String) : LockClause(sql)
+
+  class SkipLocked(sql: String) : LockClause(sql)
 }
 
 /** Creates a `FOR UPDATE` row lock. */
@@ -512,26 +522,36 @@ public fun forShare(): Lock = Lock("share")
 public fun forKeyShare(): Lock = Lock("key share")
 
 /** Builds a SQL FETCH clause with FIRST or NEXT and its row limit. */
-public class Fetch internal constructor(private val direction: String, count: Any) : Statement {
-  private val count = Expr(count)
-  private var tieClause: String? = null
+public class Fetch internal constructor(direction: String, count: Any) : Statement {
+  private val rows = "fetch $direction ${Expr(count)} rows"
+  private var tie: FetchClause? = null
+
+  internal val clause: FetchClause
+    get() = requireNotNull(tie) { "fetch requires only or with ties" }
 
   public fun only(): Fetch = apply {
-    check(tieClause == null) { "fetch cannot combine only and with ties" }
-    tieClause = "only"
+    check(tie == null) { "fetch cannot combine only and with ties" }
+    tie = FetchClause.Only("$rows only")
   }
 
   public fun withTies(): Fetch = apply {
-    check(tieClause == null) { "fetch cannot combine only and with ties" }
-    tieClause = "with ties"
+    check(tie == null) { "fetch cannot combine only and with ties" }
+    tie = FetchClause.WithTies("$rows with ties")
   }
 
-  override fun toStatementString(): String {
-    val ties = requireNotNull(tieClause) { "fetch requires only or with ties" }
-    return "fetch $direction $count rows $ties"
-  }
+  override fun toStatementString(): String = clause.toStatementString()
 
   override fun toString(): String = toStatementString()
+}
+
+internal sealed class FetchClause(private val sql: String) : Statement {
+  override fun toStatementString(): String = sql
+
+  override fun toString(): String = toStatementString()
+
+  class Only(sql: String) : FetchClause(sql)
+
+  class WithTies(sql: String) : FetchClause(sql)
 }
 
 /** Creates a FETCH FIRST clause for the given row count. */

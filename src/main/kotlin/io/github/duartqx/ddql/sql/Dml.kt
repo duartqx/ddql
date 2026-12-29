@@ -14,8 +14,7 @@ public class Dml {
 public class Insert : Statement {
   private var table: Expr? = null
   private var columns = listOf<Any>()
-  private val values = Values()
-  private var from: Statement? = null
+  private var source: InsertSource = InsertSource.ColumnParameters
   private var onConflict: OnConflict? = null
   private var overriding: String? = null
   private val returns: MutableList<Expr> = mutableListOf()
@@ -29,14 +28,17 @@ public class Insert : Statement {
   }
 
   public fun values(vararg args: Any): Insert = apply {
-    values.add(*args)
+    when (val current = source) {
+      is InsertSource.Rows -> current.values.add(*args)
+      InsertSource.ColumnParameters -> source = InsertSource.Rows(Values().add(*args))
+      InsertSource.DefaultValues,
+      is InsertSource.Query -> error(ONE_SOURCE)
+    }
   }
 
   public fun defaultValues(): Insert = apply {
-    check(from == null || from == DefaultValues) {
-      "Default values cannot be combined with a source statement"
-    }
-    from = DefaultValues
+    check(source !is InsertSource.Rows && source !is InsertSource.Query) { ONE_SOURCE }
+    source = InsertSource.DefaultValues
   }
 
   public fun overridingSystemValue(): Insert = apply {
@@ -48,8 +50,8 @@ public class Insert : Statement {
   }
 
   public fun from(block: () -> Statement): Insert = apply {
-    check(from != DefaultValues) { "Default values cannot be combined with a source statement" }
-    from = block()
+    check(source !is InsertSource.Rows && source != InsertSource.DefaultValues) { ONE_SOURCE }
+    source = InsertSource.Query(block())
   }
 
   public fun onConflict(block: OnConflict.() -> Unit): Insert = apply {
@@ -66,15 +68,12 @@ public class Insert : Statement {
 
   override fun toStatementString(): String {
     check(table?.isNotEmpty() == true) { "You need to provide into what the insert will go" }
-    if (from == DefaultValues) {
+    if (source == InsertSource.DefaultValues) {
       check(columns.isEmpty() && overriding == null) {
         "Default values cannot be combined with columns or an overriding clause"
       }
     } else {
       check(columns.isNotEmpty()) { "You need to provide at least one column" }
-    }
-    check(from == null || values.rows.isEmpty()) {
-      "You need to provide values, default values, or a source statement, not more than one"
     }
     check(onConflict?.action !is Do.Select || returns.isNotEmpty()) {
       "On conflict do select requires returning"
@@ -86,7 +85,15 @@ public class Insert : Statement {
             add(columns.joinToString(", ", prefix = "(", postfix = ")") { Expr(it) })
           }
           overriding?.let { add(it) }
-          add((from ?: boundValues()).toStatementString())
+          add(
+              when (val source = source) {
+                InsertSource.ColumnParameters ->
+                    Values().add(*columns.map { ":${Expr(it)}" }.toTypedArray()).toStatementString()
+                InsertSource.DefaultValues -> "default values"
+                is InsertSource.Rows -> source.values.toStatementString()
+                is InsertSource.Query -> source.statement.toStatementString()
+              }
+          )
           onConflict?.let { add(it.toStatementString()) }
           if (returns.isNotEmpty()) add(returns.joinToString(", ", prefix = "returning "))
         }
@@ -94,16 +101,21 @@ public class Insert : Statement {
   }
 
   override fun toString(): String = toStatementString()
-
-  private fun boundValues(): Values =
-      if (values.rows.isNotEmpty()) values
-      else Values().add(*columns.map { ":${Expr(it)}" }.toTypedArray())
 }
 
-private object DefaultValues : Statement {
-  override fun toStatementString(): String = "default values"
+private const val ONE_SOURCE =
+    "You need to provide values, default values, or a source statement, not more than one"
 
-  override fun toString(): String = toStatementString()
+/** The rows an insert writes. */
+private sealed interface InsertSource {
+  /** One row that holds the named parameter of each column. */
+  object ColumnParameters : InsertSource
+
+  object DefaultValues : InsertSource
+
+  class Rows(val values: Values) : InsertSource
+
+  class Query(val statement: Statement) : InsertSource
 }
 
 public class Update(target: Any) : Statement {
@@ -184,7 +196,7 @@ public class Delete(target: Any) : Statement {
 
 public class Values : Statement {
 
-  internal val rows = mutableListOf<List<Expr>>()
+  private val rows = mutableListOf<List<Expr>>()
 
   public fun add(vararg values: Any): Values = apply {
     rows.add(values.map(::value))

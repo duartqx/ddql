@@ -6,7 +6,7 @@ import io.github.duartqx.ddql.Statement
 public class Window : Statement {
   private var partitionByClause: String? = null
   private var order: OrderBy? = null
-  private var frameClause: String? = null
+  private var frame: FrameClause? = null
 
   /** Sets the PARTITION BY clause. */
   public fun partitionBy(vararg expressions: Any): Window = apply {
@@ -26,38 +26,52 @@ public class Window : Statement {
   }
 
   /** Sets a ROWS frame. */
-  public fun rows(builder: Frame.() -> Unit): Window = applyFrame("rows", builder)
+  public fun rows(builder: Frame.() -> Unit): Window = applyFrame(FrameMode.ROWS, builder)
 
   /** Sets a RANGE frame. */
-  public fun range(builder: Frame.() -> Unit): Window = applyFrame("range", builder)
+  public fun range(builder: Frame.() -> Unit): Window = applyFrame(FrameMode.RANGE, builder)
 
   /** Sets a GROUPS frame. */
-  public fun groups(builder: Frame.() -> Unit): Window = applyFrame("groups", builder)
+  public fun groups(builder: Frame.() -> Unit): Window = applyFrame(FrameMode.GROUPS, builder)
 
-  private fun applyFrame(mode: String, builder: Frame.() -> Unit): Window = apply {
-    check(frameClause == null) { "window cannot combine frame clauses" }
+  private fun applyFrame(mode: FrameMode, builder: Frame.() -> Unit): Window = apply {
+    check(frame == null) { "window cannot combine frame clauses" }
 
-    frameClause = Frame(mode).apply(builder).toStatementString()
+    frame = Frame(mode).apply(builder).clause
   }
 
   override fun toStatementString(): String = buildList {
-    frameClause?.let {
-      check(!it.startsWith("groups ") || order != null) { "a groups frame requires order by" }
-      check(!rangeOffset.containsMatchIn(it) || order?.orders?.size == 1) {
+    frame?.let {
+      check(it.mode != FrameMode.GROUPS || order != null) { "a groups frame requires order by" }
+      check(it.mode != FrameMode.RANGE || it.offsets.isEmpty() || order?.orders?.size == 1) {
         "a range offset requires exactly one order by expression"
       }
     }
 
     partitionByClause?.let(::add)
     order?.let { add("order by $it") }
-    frameClause?.let(::add)
+    frame?.let { add(it.toStatementString()) }
   }
       .joinToString(" ")
 
   override fun toString(): String = toStatementString()
 }
 
-private val rangeOffset = Regex("(?s)^range .*(?<!unbounded) (preceding|following)")
+internal enum class FrameMode {
+  ROWS,
+  RANGE,
+  GROUPS,
+}
+
+internal class FrameClause(
+    val mode: FrameMode,
+    val offsets: List<FrameBound>,
+    private val sql: String,
+) : Statement {
+  override fun toStatementString(): String = sql
+
+  override fun toString(): String = toStatementString()
+}
 
 /** Declared from the first row of a partition to the last. */
 internal enum class FramePosition {
@@ -96,7 +110,7 @@ public fun following(offset: Any): FrameBound =
     FrameBound("${Expr(offset)} following", FramePosition.FOLLOWING)
 
 /** Builds a ROWS, RANGE, or GROUPS frame clause. */
-public class Frame internal constructor(private val mode: String) : Statement {
+public class Frame internal constructor(private val mode: FrameMode) : Statement {
   private var start: FrameBound? = null
   private var end: FrameBound? = null
 
@@ -122,18 +136,25 @@ public class Frame internal constructor(private val mode: String) : Statement {
     start = bound
   }
 
-  override fun toStatementString(): String {
-    val start = requireNotNull(start) { "frame requires a start bound" }
-    val last = end?.position ?: FramePosition.CURRENT_ROW
-    check(start.position <= last) { "frame cannot start after its end" }
-    check(start.position != FramePosition.UNBOUNDED_FOLLOWING) {
-      "frame cannot start at unbounded following"
-    }
-    check(last != FramePosition.UNBOUNDED_PRECEDING) { "frame cannot end at unbounded preceding" }
-    val bounds = end?.let { "between $start and $it" } ?: "$start"
+  internal val clause: FrameClause
+    get() {
+      val start = requireNotNull(start) { "frame requires a start bound" }
+      val last = end?.position ?: FramePosition.CURRENT_ROW
+      check(start.position <= last) { "frame cannot start after its end" }
+      check(start.position != FramePosition.UNBOUNDED_FOLLOWING) {
+        "frame cannot start at unbounded following"
+      }
+      check(last != FramePosition.UNBOUNDED_PRECEDING) { "frame cannot end at unbounded preceding" }
+      val bounds = end?.let { "between $start and $it" } ?: "$start"
+      val offsets =
+          listOfNotNull(start, end).filter {
+            it.position == FramePosition.PRECEDING || it.position == FramePosition.FOLLOWING
+          }
 
-    return "$mode $bounds"
-  }
+      return FrameClause(mode, offsets, "${mode.name.lowercase()} $bounds")
+    }
+
+  override fun toStatementString(): String = clause.toStatementString()
 
   override fun toString(): String = toStatementString()
 }
