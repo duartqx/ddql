@@ -1,5 +1,6 @@
 package io.github.duartqx.ddql.sql
 
+import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.select
 import io.github.duartqx.ddql.sql.As.`as`
 import io.github.duartqx.ddql.sql.Eq.eq
@@ -8,6 +9,18 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
 class SqlInjectionTest {
+
+  @Test
+  fun `jsonb accessors are accepted`() {
+    listOf("data->'a'", "data->>'a'", "data#>'{a,b}'", "data #>> '{a,b}'", "data #>> :path")
+        .forEach { assertStatementEquals(it, Expr(it)) }
+  }
+
+  @Test
+  fun `hash comments are blocked`() {
+    assertFailsWith<IllegalArgumentException> { Expr("name # comment") }
+    assertFailsWith<IllegalArgumentException> { Expr("data #>> :path # comment") }
+  }
 
   @Test
   fun `raw strings are blocked`() {

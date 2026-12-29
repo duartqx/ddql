@@ -238,7 +238,7 @@ internal fun namedParam(value: Any): String = ":${Expr(value)}"
  * Checks whether a SQL expression contains only allowed syntax.
  *
  * Rejects semicolons, SQL comments, and raw single-quoted string literals, while allowing
- * single-quoted JSONB key accessors.
+ * single-quoted JSONB key and path accessors.
  *
  * @param sql The SQL expression to validate.
  * @return `true` if the SQL expression is considered safe; `false` otherwise.
@@ -246,8 +246,8 @@ internal fun namedParam(value: Any): String = ":${Expr(value)}"
 private fun isSafe(sql: String): Boolean {
   if (sql.contains(";")) return false
 
-  // Block SQL comments (--, #, /* ... */, */)
-  val commentPattern = Regex("(--|#|/\\*|\\*/)")
+  // Block SQL comments (--, #, /* ... */, */), but not the JSONB path operators #> and #>>
+  val commentPattern = Regex("(--|#(?!>)|/\\*|\\*/)")
   if (commentPattern.containsMatchIn(sql)) return false
 
   // Allow valid JSONB key accessors (e.g., data->'key' or data->>'key').
