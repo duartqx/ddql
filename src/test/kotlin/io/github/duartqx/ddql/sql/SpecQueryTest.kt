@@ -36,10 +36,10 @@ private fun zooFeedings(
 }
 
 private const val CONDITION =
-    "(((((((k.badge_number = :badge_number or k.keeper_id = :keeper_id) and f.created_at >= :start_date) " +
-        "and f.created_at <= :end_date) and f.served_at >= :start_served_date) " +
-        "and f.served_at <= :end_served_date) and f.batched_at >= :start_batch_date) " +
-        "and f.batched_at <= :end_batch_date)"
+    "((((((((((((((k.badge_number = :badge_number) or (k.keeper_id = :keeper_id))) " +
+        "and (f.created_at >= :start_date))) and (f.created_at <= :end_date))) " +
+        "and (f.served_at >= :start_served_date))) and (f.served_at <= :end_served_date))) " +
+        "and (f.batched_at >= :start_batch_date))) and (f.batched_at <= :end_batch_date))"
 
 class SpecQueryTest {
   @Test

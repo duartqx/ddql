@@ -166,7 +166,7 @@ class JpaExprStrategyTest {
   @Test
   fun `properties compose with the dsl`() {
     assertStatementEquals(
-        "select id from users where (created_at > :since and id = :id) " +
+        "select id from users where ((created_at > :since) and (id = :id)) " +
             "order by created_at asc limit 10",
         select(User::id) {
           from(User::class)

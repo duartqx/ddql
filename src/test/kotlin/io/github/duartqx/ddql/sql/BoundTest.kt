@@ -63,7 +63,7 @@ class BoundTest {
             lte(Expr("f.created_at").bind("2024-02-01"))
 
     assertStatementEquals(
-        "(f.created_at >= :f_created_at_gte and f.created_at <= :f_created_at_lte)",
+        "((f.created_at >= :f_created_at_gte) and (f.created_at <= :f_created_at_lte))",
         where,
     )
     assertEquals(

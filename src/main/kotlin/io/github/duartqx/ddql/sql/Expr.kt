@@ -68,7 +68,7 @@ public class Expr internal constructor(private val expr: String, private val ali
    * @param other The expression to combine with.
    * @return A new combined expression.
    */
-  public infix fun and(other: Any): Expr = Expr("($expr and ${Expr(other)})")
+  public infix fun and(other: Any): Expr = Expr("(($expr) and (${Expr(other)}))")
 
   /**
    * Combines this expression with another using SQL `OR`.
@@ -78,7 +78,7 @@ public class Expr internal constructor(private val expr: String, private val ali
    * @param other The expression to combine with.
    * @return A new combined expression.
    */
-  public infix fun or(other: Any): Expr = Expr("($expr or ${Expr(other)})")
+  public infix fun or(other: Any): Expr = Expr("(($expr) or (${Expr(other)}))")
 }
 
 /** Provides SQL aliasing through the Kotlin infix `as` function. */

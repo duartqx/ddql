@@ -89,7 +89,7 @@ class SqlTest {
     assertStatementEquals(
         buildString {
           append("select id, name as first_name from users ")
-          append("where (id = :id and name != :name)")
+          append("where ((id = :id) and (name != :name))")
         },
         select("id", "name" `as` "first_name") {
           from("users")
@@ -103,7 +103,7 @@ class SqlTest {
     assertStatementEquals(
         buildString {
           append("select id, name as first_name from users ")
-          append("where (id = :id or name != :name)")
+          append("where ((id = :id) or (name != :name))")
         },
         select("id", "name" `as` "first_name") {
           from("users")
