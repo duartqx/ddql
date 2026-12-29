@@ -39,10 +39,10 @@ class CtesTest {
   @Test
   void buildsARecursiveCte() {
     Map<String, Statement> ctes = new LinkedHashMap<>();
-    ctes.put("t", Ddql.select("1").unionAll(Ddql.select("n + 1").from("t")));
+    ctes.put("t", Ddql.select(Predicates.as("1", "n")).unionAll(Ddql.select("n + 1").from("t")));
 
     assertStatementEquals(
-        "with recursive t as ((select 1) union all (select n + 1 from t)) select * from t",
+        "with recursive t as ((select 1 as n) union all (select n + 1 from t)) select * from t",
         Ctes.withRecursive(ctes, () -> Ddql.select(s -> s.from("t"))));
   }
 }

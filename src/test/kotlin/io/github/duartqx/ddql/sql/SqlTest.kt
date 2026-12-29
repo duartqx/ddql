@@ -826,8 +826,8 @@ class SqlTest {
   fun `complex query with 3 ctes, inner join, left join and order by`() {
     assertStatementEquals(
         buildString {
-          append("with cte1 as (select id from table1), ")
-          append("cte2 as (select id from table2), ")
+          append("with cte1 as (select id, created_at from table1), ")
+          append("cte2 as (select id, total from table2), ")
           append("cte3 as (select id from table3) ")
           append("select * from cte1 as c1 ")
           append("join cte2 as c2 on c2.id = c1.id ")
@@ -835,8 +835,8 @@ class SqlTest {
           append("order by created_at desc, total asc")
         },
         with(
-            "cte1" `as` select("id") { from("table1") },
-            "cte2" `as` select("id") { from("table2") },
+            "cte1" `as` select("id", "created_at") { from("table1") },
+            "cte2" `as` select("id", "total") { from("table2") },
             "cte3" `as` select("id") { from("table3") },
         ) {
           select {
@@ -1028,8 +1028,8 @@ class SqlTest {
   @Test
   fun `with recursive anchor and union all member`() {
     assertStatementEquals(
-        "with recursive t as ((select 1) union all (select n + 1 from t)) select * from t",
-        withRecursive("t" `as` (select(1) unionAll select("n + 1") { from("t") })) {
+        "with recursive t as ((select 1 as n) union all (select n + 1 from t)) select * from t",
+        withRecursive("t" `as` (select(1 `as` "n") unionAll select("n + 1") { from("t") })) {
           select { from("t") }
         },
     )

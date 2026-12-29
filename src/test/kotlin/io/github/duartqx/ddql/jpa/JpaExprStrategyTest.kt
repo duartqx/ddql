@@ -2,12 +2,6 @@ package io.github.duartqx.ddql.jpa
 
 import io.github.duartqx.ddql.DdqlConfig
 import io.github.duartqx.ddql.delete
-import io.github.duartqx.ddql.e2e.zoo.Feeding
-import io.github.duartqx.ddql.e2e.zoo.FeedingId
-import io.github.duartqx.ddql.e2e.zoo.FeedingState
-import io.github.duartqx.ddql.e2e.zoo.KeeperId
-import io.github.duartqx.ddql.e2e.zoo.KeeperIdConverter
-import io.github.duartqx.ddql.e2e.zoo.zooConverters
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.fixtures.resultSetOf
 import io.github.duartqx.ddql.insert
@@ -25,6 +19,12 @@ import io.github.duartqx.ddql.sql.left
 import io.github.duartqx.ddql.sql.table
 import io.github.duartqx.ddql.stmt
 import io.github.duartqx.ddql.update
+import io.github.duartqx.ddql.zoo.Feeding
+import io.github.duartqx.ddql.zoo.FeedingId
+import io.github.duartqx.ddql.zoo.FeedingState
+import io.github.duartqx.ddql.zoo.KeeperId
+import io.github.duartqx.ddql.zoo.KeeperIdConverter
+import io.github.duartqx.ddql.zoo.zooConverters
 import jakarta.persistence.AttributeConverter
 import jakarta.persistence.Column
 import jakarta.persistence.Entity

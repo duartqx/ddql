@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class ZooSpecQueryTest {
 
   private static final String CONDITION =
-      "(((((((k.account_id = :account_id or k.keeper_id = :keeper_id) and f.created_at >="
+      "(((((((k.badge_number = :badge_number or k.keeper_id = :keeper_id) and f.created_at >="
           + " :start_date) and f.created_at <= :end_date) and f.served_at >= :start_served_date) and"
           + " f.served_at <= :end_served_date) and f.batched_at >= :start_batch_date) and"
           + " f.batched_at <= :end_batch_date)";
@@ -72,7 +72,7 @@ class ZooSpecQueryTest {
         select);
 
     Map<String, Object> expected = new LinkedHashMap<>();
-    expected.put("account_id", Long.valueOf(7));
+    expected.put("badge_number", Long.valueOf(7));
     expected.put("keeper_id", "K-1");
     expected.put("start_date", "2024-01-01");
     expected.put("end_date", "2024-02-01");
@@ -90,7 +90,7 @@ class ZooSpecQueryTest {
   }
 
   private static Spec zooFeedings(
-      Long accountId,
+      Long badgeNumber,
       String keeperId,
       String startDate,
       String endDate,
@@ -105,9 +105,10 @@ class ZooSpecQueryTest {
       List<Where> conditions = new ArrayList<>();
       Where identity =
           Predicates.or(
-              accountId == null
+              badgeNumber == null
                   ? null
-                  : Predicates.eq(Predicates.bind(k.get("account_id"), "account_id", accountId)),
+                  : Predicates.eq(
+                      Predicates.bind(k.get("badge_number"), "badge_number", badgeNumber)),
               keeperId == null
                   ? null
                   : Predicates.eq(Predicates.bind(k.get("keeper_id"), "keeper_id", keeperId)));

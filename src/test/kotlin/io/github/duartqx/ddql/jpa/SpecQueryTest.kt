@@ -1,7 +1,6 @@
 package io.github.duartqx.ddql.jpa
 
 import io.github.duartqx.ddql.DdqlConfig
-import io.github.duartqx.ddql.e2e.zoo.zooConverters
 import io.github.duartqx.ddql.select
 import io.github.duartqx.ddql.sql.As.`as`
 import io.github.duartqx.ddql.sql.Eq.eq
@@ -15,13 +14,18 @@ import io.github.duartqx.ddql.sql.inner
 import io.github.duartqx.ddql.sql.lte
 import io.github.duartqx.ddql.sql.or
 import io.github.duartqx.ddql.stmt
+import io.github.duartqx.ddql.zoo.Enclosure
+import io.github.duartqx.ddql.zoo.Feeding
+import io.github.duartqx.ddql.zoo.Keeper
+import io.github.duartqx.ddql.zoo.Visit
+import io.github.duartqx.ddql.zoo.zooConverters
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 private fun zooFeedings(
-    accountId: Long?,
+    badgeNumber: Long?,
     keeperId: String?,
     startDate: String?,
     endDate: String?,
@@ -34,7 +38,7 @@ private fun zooFeedings(
   val f = alias("f")
 
   listOfNotNull(
-          accountId?.let { eq(k[Keeper::accountId].bind("account_id", it)) } or
+          badgeNumber?.let { eq(k[Keeper::badgeNumber].bind("badge_number", it)) } or
               keeperId?.let { eq(k[Keeper::keeperId].bind("keeper_id", it)) },
           startDate?.let { gte(f[Feeding::createdAt].bind("start_date", it)) },
           endDate?.let { lte(f[Feeding::createdAt].bind("end_date", it)) },
@@ -47,7 +51,7 @@ private fun zooFeedings(
 }
 
 private const val CONDITION =
-    "(((((((k.account_id = :account_id or k.keeper_id = :keeper_id) and f.created_at >= :start_date) " +
+    "(((((((k.badge_number = :badge_number or k.keeper_id = :keeper_id) and f.created_at >= :start_date) " +
         "and f.created_at <= :end_date) and f.served_at >= :start_served_date) " +
         "and f.served_at <= :end_served_date) and f.batched_at >= :start_batch_date) " +
         "and f.batched_at <= :end_batch_date)"
@@ -62,7 +66,7 @@ class SpecQueryTest {
   fun `spec builds the feeding query`() {
     val condition =
         zooFeedings(
-                accountId = 7,
+                badgeNumber = 7,
                 keeperId = "K-1",
                 startDate = "2024-01-01",
                 endDate = "2024-02-01",
@@ -85,9 +89,9 @@ class SpecQueryTest {
           f[Feeding::state] `as` "status",
       ) {
         from(Visit::class `as` pt)
-        join(inner(Feeding::class `as` f) on (f[Feeding::visitId] eq pt[Visit::id]))
-        join(inner(Keeper::class `as` k) on (k[Keeper::id] eq f[Feeding::keeperId]))
-        join(inner(Enclosure::class `as` e) on (e[Enclosure::id] eq pt[Visit::enclosureId]))
+        join(inner(Feeding::class `as` f) on (f[Feeding::visit] eq pt[Visit::id]))
+        join(inner(Keeper::class `as` k) on (k[Keeper::id] eq f[Feeding::keeper]))
+        join(inner(Enclosure::class `as` e) on (e[Enclosure::id] eq pt[Visit::enclosure]))
         where(condition)
         orderBy { desc(f[Feeding::createdAt]) }
         limit(50)
@@ -106,7 +110,7 @@ class SpecQueryTest {
     )
     assertEquals(
         mapOf(
-            "account_id" to 7L,
+            "badge_number" to 7L,
             "keeper_id" to "K-1",
             "start_date" to "2024-01-01",
             "end_date" to "2024-02-01",

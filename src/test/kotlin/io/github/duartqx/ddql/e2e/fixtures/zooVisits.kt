@@ -1,20 +1,20 @@
 package io.github.duartqx.ddql.e2e.fixtures
 
-import io.github.duartqx.ddql.e2e.zoo.Enclosure
-import io.github.duartqx.ddql.e2e.zoo.EnclosureId
-import io.github.duartqx.ddql.e2e.zoo.FeedingDTO
-import io.github.duartqx.ddql.e2e.zoo.FeedingId
-import io.github.duartqx.ddql.e2e.zoo.FeedingState
-import io.github.duartqx.ddql.e2e.zoo.KeeperId
-import io.github.duartqx.ddql.e2e.zoo.MealType
-import io.github.duartqx.ddql.e2e.zoo.PermitDTO
-import io.github.duartqx.ddql.e2e.zoo.PermitId
-import io.github.duartqx.ddql.e2e.zoo.PermitType
-import io.github.duartqx.ddql.e2e.zoo.VisitDTO
-import io.github.duartqx.ddql.e2e.zoo.VisitId
-import io.github.duartqx.ddql.e2e.zoo.VisitSpecifications
-import io.github.duartqx.ddql.e2e.zoo.VisitType
+import io.github.duartqx.ddql.e2e.FeedingDTO
+import io.github.duartqx.ddql.e2e.PermitDTO
+import io.github.duartqx.ddql.e2e.VisitDTO
+import io.github.duartqx.ddql.e2e.VisitSpecifications
 import io.github.duartqx.ddql.sql.Spec
+import io.github.duartqx.ddql.zoo.Enclosure
+import io.github.duartqx.ddql.zoo.EnclosureId
+import io.github.duartqx.ddql.zoo.FeedingId
+import io.github.duartqx.ddql.zoo.FeedingState
+import io.github.duartqx.ddql.zoo.KeeperId
+import io.github.duartqx.ddql.zoo.MealType
+import io.github.duartqx.ddql.zoo.PermitId
+import io.github.duartqx.ddql.zoo.PermitType
+import io.github.duartqx.ddql.zoo.VisitId
+import io.github.duartqx.ddql.zoo.VisitType
 import java.sql.Timestamp
 
 fun millis(timestamp: String): Long = Timestamp.valueOf(timestamp).time
