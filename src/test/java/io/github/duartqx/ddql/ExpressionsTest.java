@@ -31,6 +31,10 @@ class ExpressionsTest {
         "select distinct name from users", Ddql.select(Ddql.distinct("name")).from("users"));
 
     assertStatementEquals(
+        "select distinct name as n from users",
+        Ddql.select(Predicates.as(Ddql.distinct("name"), "n")).from("users"));
+
+    assertStatementEquals(
         "select distinct on (id) id, name from users",
         Ddql.select(Ddql.distinct("id").on("id"), "name").from("users"));
   }
