@@ -6,6 +6,12 @@ import kotlin.test.assertFailsWith
 
 class SelectClausesTest {
   @Test
+  fun `distinct must be the first column`() {
+    assertFailsWith<IllegalArgumentException> { select("id", distinct("name")) }
+    assertFailsWith<IllegalArgumentException> { select("id", distinct("name") on "name") }
+  }
+
+  @Test
   fun `order by requires an ordering expression`() {
     val users = select("id") { from("users") }
 

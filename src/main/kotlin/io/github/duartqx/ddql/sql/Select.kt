@@ -14,6 +14,10 @@ import io.github.duartqx.ddql.Statement
  * ordering.
  */
 public open class Select(vararg columns: Any) : Statement {
+  init {
+    require(columns.drop(1).none { it is Distinct }) { "distinct must be the first column" }
+  }
+
   private var selection = columns.joinToString(", ") { Expr(it).toSelectString() }.ifEmpty { "*" }
   private var table: Expr? = null
   private var whereClause = ""
