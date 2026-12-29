@@ -38,7 +38,7 @@ class JdbcRepositoryStatementTest {
           append("internal_reference = :internal_reference, ")
           append("external_reference = :external_reference, state = :state, ")
           append("updated_at = CURRENT_TIMESTAMP ")
-          append("where (id = :id and updated_at is not distinct from :updated_at)")
+          append("where ((id = :id) and (updated_at is not distinct from :updated_at))")
         },
         update(Enclosure::class) {
           set(Enclosure::cleanedAt)
@@ -59,7 +59,7 @@ class JdbcRepositoryStatementTest {
     assertStatementEquals(
         buildString {
           append("update animals set tag_id = :tag_id, updated_at = CURRENT_TIMESTAMP ")
-          append("where (id = :id and (tag_id is null or tag_id = :tag_id))")
+          append("where ((id = :id) and (((tag_id is null) or (tag_id = :tag_id))))")
         },
         update(Animal::class) {
           set(Animal::tagId)
@@ -74,7 +74,7 @@ class JdbcRepositoryStatementTest {
     assertStatementEquals(
         buildString {
           append("update animals set state = :state, updated_at = CURRENT_TIMESTAMP ")
-          append("where (id = :id and (tag_id = :tag_id or state = :state))")
+          append("where ((id = :id) and (((tag_id = :tag_id) or (state = :state))))")
         },
         update(Animal::class) {
           set(Animal::state)
@@ -231,9 +231,9 @@ class JdbcRepositoryStatementTest {
           append("select :permit_id, CAST(:previous_id AS BIGINT), :version_type, :permit_type, ")
           append(":keeper_id, :enclosure_id, :fee, CAST(:expires_at AS TIMESTAMPTZ), ")
           append(":barcode, CAST(:created_at AS TIMESTAMPTZ) ")
-          append("where (CAST(:previous_id AS BIGINT) is null or exists (select 1 from permits ")
-          append("where ((id = :previous_id and permit_id = :permit_id) ")
-          append("and version_type = :version_type))) ")
+          append("where ((CAST(:previous_id AS BIGINT) is null) or (exists (select 1 from permits ")
+          append("where ((((id = :previous_id) and (permit_id = :permit_id))) ")
+          append("and (version_type = :version_type))))) ")
           append("on conflict do nothing returning id")
         },
         insert {

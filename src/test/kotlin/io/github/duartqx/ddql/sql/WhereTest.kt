@@ -29,7 +29,7 @@ class WhereTest {
         Where(eq("status"), mapOf("status" to "OPEN")) and
             Where(gte("created_at"), mapOf("created_at" to "2024-01-01"))
 
-    assertStatementEquals("(status = :status and created_at >= :created_at)", where)
+    assertStatementEquals("((status = :status) and (created_at >= :created_at))", where)
     assertEquals(mapOf("status" to "OPEN", "created_at" to "2024-01-01"), where.params)
   }
 
@@ -57,7 +57,7 @@ class WhereTest {
             tagId?.let { Where(eq("tag_id"), mapOf("tag_id" to it)) } and
             Where(gte("created_at"), mapOf("created_at" to "2024-01-01"))
 
-    assertStatementEquals("(status = :status and created_at >= :created_at)", where!!)
+    assertStatementEquals("((status = :status) and (created_at >= :created_at))", where!!)
     assertEquals(mapOf("status" to "OPEN", "created_at" to "2024-01-01"), where.params)
   }
 
@@ -86,8 +86,20 @@ class WhereTest {
     val where =
         Where(eq("status"), mapOf("status" to "OPEN")) or Where(eq("tag_id"), mapOf("tag_id" to 1))
 
-    assertStatementEquals("(status = :status or tag_id = :tag_id)", where!!)
+    assertStatementEquals("((status = :status) or (tag_id = :tag_id))", where!!)
     assertEquals(mapOf("status" to "OPEN", "tag_id" to 1), where.params)
+  }
+
+  @Test
+  fun `and and or group a raw condition on each side`() {
+    assertStatementEquals(
+        "((a = :a or b = :b) and (c = :c or d = :d))",
+        Expr("a = :a or b = :b") and "c = :c or d = :d",
+    )
+    assertStatementEquals(
+        "((a = :a and b = :b) or (c = :c and d = :d))",
+        Expr("a = :a and b = :b") or "c = :c and d = :d",
+    )
   }
 
   @Test
