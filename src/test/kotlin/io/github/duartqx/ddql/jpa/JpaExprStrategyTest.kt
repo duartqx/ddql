@@ -4,8 +4,10 @@ import io.github.duartqx.ddql.DdqlConfig
 import io.github.duartqx.ddql.delete
 import io.github.duartqx.ddql.e2e.zoo.Feeding
 import io.github.duartqx.ddql.e2e.zoo.FeedingId
-import io.github.duartqx.ddql.e2e.zoo.FeedingIdConverter
 import io.github.duartqx.ddql.e2e.zoo.FeedingState
+import io.github.duartqx.ddql.e2e.zoo.KeeperId
+import io.github.duartqx.ddql.e2e.zoo.KeeperIdConverter
+import io.github.duartqx.ddql.e2e.zoo.zooConverters
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.fixtures.resultSetOf
 import io.github.duartqx.ddql.insert
@@ -29,7 +31,7 @@ import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.Table
-import kotlin.test.AfterTest
+import kotlin.reflect.KClass
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,18 +58,10 @@ private class Ranger {
   @Id var id: Long = 0
 }
 
-private data class TypeId(val value: String)
+private class UppercaseKeeperIdConverter : AttributeConverter<KeeperId, String> {
+  override fun convertToDatabaseColumn(attribute: KeeperId): String = attribute.value.uppercase()
 
-private class TypeIdConverter : AttributeConverter<TypeId, String> {
-  override fun convertToDatabaseColumn(attribute: TypeId): String = attribute.value
-
-  override fun convertToEntityAttribute(dbData: String): TypeId = TypeId(dbData)
-}
-
-private class UppercaseTypeIdConverter : AttributeConverter<TypeId, String> {
-  override fun convertToDatabaseColumn(attribute: TypeId): String = attribute.value.uppercase()
-
-  override fun convertToEntityAttribute(dbData: String): TypeId = TypeId(dbData)
+  override fun convertToEntityAttribute(dbData: String): KeeperId = KeeperId(dbData)
 }
 
 private class LongConverter : AttributeConverter<Long, String> {
@@ -77,8 +71,8 @@ private class LongConverter : AttributeConverter<Long, String> {
 }
 
 @Entity
-private class Vet(id: TypeId) {
-  @Id val id: TypeId = id
+private class Vet(id: KeeperId) {
+  @Id val id: KeeperId = id
 }
 
 @Table(name = "bad table")
@@ -96,17 +90,18 @@ private class InvalidColumn {
   @Column(name = "bad name") var value: String = ""
 }
 
-class JpaExprStrategyTest {
-  private val default = DdqlConfig.strategy
+private class UppercaseColumns : ColumnNamingStrategy {
+  override fun columnName(propertyName: String): String = propertyName.uppercase()
+}
 
+private class PeopleTable : TableNamingStrategy {
+  override fun tableName(entity: KClass<*>): String = "people"
+}
+
+class JpaExprStrategyTest {
   @BeforeTest
   fun installJpaStrategy() {
-    DdqlConfig.strategy = JpaExprStrategy()
-  }
-
-  @AfterTest
-  fun restoreDefaultStrategy() {
-    DdqlConfig.strategy = default
+    DdqlConfig.useStrategy(JpaExprStrategy(converters = zooConverters))
   }
 
   @Test
@@ -152,9 +147,10 @@ class JpaExprStrategyTest {
 
   @Test
   fun `naming strategy is configurable`() {
-    DdqlConfig.strategy = JpaExprStrategy(ColumnNamingStrategy { name -> name.uppercase() })
+    val strategy = JpaExprStrategy(UppercaseColumns(), PeopleTable())
 
-    assertEquals("CREATEDAT", User::createdAt.column)
+    assertEquals("CREATEDAT", strategy.columnName(User::createdAt))
+    assertEquals("people", strategy.tableName(User::class))
   }
 
   @Test
@@ -211,7 +207,10 @@ class JpaExprStrategyTest {
         "id is not distinct from :id",
         (User::id isNotDistinctFrom ":id").toStatementString(),
     )
-    assertEquals("created_at as created", Expr(User::createdAt `as` "created").toStatementString())
+    assertEquals(
+        "created_at as created",
+        Expr(User::createdAt `as` "created").toStatementString(),
+    )
   }
 
   @Test
@@ -223,8 +222,8 @@ class JpaExprStrategyTest {
   }
 
   @Test
-  fun `property bind resolves the value through the fallback`() {
-    DdqlConfig.strategy =
+  fun `value resolves through the fallback`() {
+    val strategy =
         JpaExprStrategy(
             fallback =
                 object : ExprStrategy() {
@@ -234,7 +233,7 @@ class JpaExprStrategyTest {
                 }
         )
 
-    assertEquals(mapOf("user_name" to "DUARTE"), eq(User::fullName.bind("Duarte")).params)
+    assertEquals("DUARTE", strategy.resolveValue("Duarte"))
   }
 
   @Test
@@ -256,9 +255,7 @@ class JpaExprStrategyTest {
 
   @Test
   fun `value binds through its converter`() {
-    DdqlConfig.strategy = JpaExprStrategy(converters = listOf(TypeIdConverter()))
-
-    val where = eq(User::id.bind(TypeId("keeper_1")))
+    val where = eq(User::id.bind(KeeperId("keeper_1")))
 
     assertEquals("id = :id", where.toStatementString())
     assertEquals(mapOf("id" to "keeper_1"), where.params)
@@ -266,19 +263,17 @@ class JpaExprStrategyTest {
 
   @Test
   fun `value binds through the first converter of its attribute type`() {
-    DdqlConfig.strategy =
+    val strategy =
         JpaExprStrategy(
-            converters = listOf(LongConverter(), TypeIdConverter(), UppercaseTypeIdConverter())
+            converters = listOf(LongConverter(), KeeperIdConverter(), UppercaseKeeperIdConverter())
         )
 
-    assertEquals(mapOf("id" to "keeper_1"), eq(User::id.bind(TypeId("keeper_1"))).params)
+    assertEquals("keeper_1", strategy.resolveValue(KeeperId("keeper_1")))
   }
 
   @Test
   fun `entity id binds through its converter`() {
-    DdqlConfig.strategy = JpaExprStrategy(converters = listOf(TypeIdConverter()))
-
-    val where = eq(Checkup::vet.bind(Vet(TypeId("vet_1"))))
+    val where = eq(Checkup::vet.bind(Vet(KeeperId("vet_1"))))
 
     assertEquals("vet_id = :vet_id", where.toStatementString())
     assertEquals(mapOf("vet_id" to "vet_1"), where.params)
@@ -286,9 +281,7 @@ class JpaExprStrategyTest {
 
   @Test
   fun `collection binds element by element`() {
-    DdqlConfig.strategy = JpaExprStrategy(converters = listOf(TypeIdConverter()))
-
-    val vets = listOf(Vet(TypeId("vet_1")), Vet(TypeId("vet_2")))
+    val vets = listOf(Vet(KeeperId("vet_1")), Vet(KeeperId("vet_2")))
 
     assertEquals(
         mapOf("vet_id" to listOf("vet_1", "vet_2")),
@@ -296,15 +289,13 @@ class JpaExprStrategyTest {
     )
     assertEquals(
         mapOf("id" to listOf("keeper_1", "keeper_2")),
-        eq(User::id.bind(listOf(TypeId("keeper_1"), TypeId("keeper_2")))).params,
+        eq(User::id.bind(listOf(KeeperId("keeper_1"), KeeperId("keeper_2")))).params,
     )
   }
 
   @Test
   fun `in binds a list of entities as their ids`() {
-    DdqlConfig.strategy = JpaExprStrategy(converters = listOf(TypeIdConverter()))
-
-    val where = `in`(Checkup::vet.bind(listOf(Vet(TypeId("vet_1")), Vet(TypeId("vet_2")))))
+    val where = `in`(Checkup::vet.bind(listOf(Vet(KeeperId("vet_1")), Vet(KeeperId("vet_2")))))
 
     assertStatementEquals("vet_id in (:vet_id_in)", where)
     assertEquals(mapOf("vet_id_in" to listOf("vet_1", "vet_2")), where.params)
@@ -401,15 +392,13 @@ class JpaExprStrategyTest {
 
   @Test
   fun `bound alias resolves its table when it renders`() {
-    val u = alias(User::class, "u")
-    DdqlConfig.strategy = JpaExprStrategy(tableNamingStrategy = { "people" })
+    val t = alias(InvalidTable::class, "t")
 
-    assertStatementEquals("select * from people as u", select { from(u) })
+    assertFailsWith<IllegalArgumentException> { select { from(t) }.toStatementString() }
   }
 
   @Test
   fun `result set reads a column as the type of its property`() {
-    DdqlConfig.strategy = JpaExprStrategy(converters = listOf(FeedingIdConverter()))
     val f = alias("f")
     val row =
         resultSetOf(
@@ -439,7 +428,6 @@ class JpaExprStrategyTest {
 
   @Test
   fun `result set reads a null column of a non-null property as null`() {
-    DdqlConfig.strategy = JpaExprStrategy(converters = listOf(FeedingIdConverter()))
     val f = alias("f")
 
     assertNull(resultSetOf("f_feeding_id" to null).optional(f, Feeding::feedingId))
@@ -452,23 +440,25 @@ class JpaExprStrategyTest {
   @Test
   fun `strategies with the same configuration are equal`() {
     assertEquals(
-        JpaExprStrategy(converters = listOf(FeedingIdConverter())),
-        JpaExprStrategy(converters = listOf(FeedingIdConverter())),
+        JpaExprStrategy(converters = listOf(KeeperIdConverter())),
+        JpaExprStrategy(converters = listOf(KeeperIdConverter())),
     )
     assertEquals(
-        JpaExprStrategy(converters = listOf(FeedingIdConverter())).hashCode(),
-        JpaExprStrategy(converters = listOf(FeedingIdConverter())).hashCode(),
+        JpaExprStrategy(converters = listOf(KeeperIdConverter())).hashCode(),
+        JpaExprStrategy(converters = listOf(KeeperIdConverter())).hashCode(),
     )
-    assertNotEquals(JpaExprStrategy(converters = listOf(FeedingIdConverter())), JpaExprStrategy())
+    assertEquals(
+        JpaExprStrategy(UppercaseColumns(), PeopleTable()),
+        JpaExprStrategy(UppercaseColumns(), PeopleTable()),
+    )
+    assertNotEquals(JpaExprStrategy(converters = listOf(KeeperIdConverter())), JpaExprStrategy())
   }
 
   @Test
   fun `use strategy keeps the first of equal strategies and rejects a different one`() {
-    val first = JpaExprStrategy(converters = listOf(FeedingIdConverter()))
-    DdqlConfig.strategy = default
+    val first = DdqlConfig.strategy
 
-    DdqlConfig.useStrategy(first)
-    DdqlConfig.useStrategy(JpaExprStrategy(converters = listOf(FeedingIdConverter())))
+    DdqlConfig.useStrategy(JpaExprStrategy(converters = zooConverters))
 
     assertSame(first, DdqlConfig.strategy)
     assertFailsWith<IllegalStateException> { DdqlConfig.useStrategy(JpaExprStrategy()) }

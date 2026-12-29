@@ -108,9 +108,12 @@ public inline fun <reified A : Any> ResultSet.required(
 public inline fun <reified A : Any> ResultSet.optional(
     alias: Alias,
     property: KProperty1<*, A?>,
-): A? =
+): A? = readColumn(alias, property) as A?
+
+@PublishedApi
+@JvmSynthetic
+internal fun ResultSet.readColumn(alias: Alias, property: KProperty1<*, *>): Any? =
     (DdqlConfig.strategy as JpaExprStrategy).readValue(property, getObject(alias[property].label))
-        as A?
 
 internal fun <T : Any> requiredParameter(property: KProperty1<T, *>): String =
     requireNotNull(DdqlConfig.strategy.resolveParameter(property)) {

@@ -1,6 +1,7 @@
 package io.github.duartqx.ddql.jpa
 
 import io.github.duartqx.ddql.DdqlConfig
+import io.github.duartqx.ddql.e2e.zoo.zooConverters
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.insert
 import io.github.duartqx.ddql.select
@@ -9,22 +10,14 @@ import io.github.duartqx.ddql.sql.Eq.eq
 import io.github.duartqx.ddql.sql.Null.isNull
 import io.github.duartqx.ddql.sql.exists
 import io.github.duartqx.ddql.update
-import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class JdbcRepositoryStatementTest {
-  private val default = DdqlConfig.strategy
-
   @BeforeTest
   fun installJpaStrategy() {
-    DdqlConfig.strategy = JpaExprStrategy()
-  }
-
-  @AfterTest
-  fun restoreDefaultStrategy() {
-    DdqlConfig.strategy = default
+    DdqlConfig.useStrategy(JpaExprStrategy(converters = zooConverters))
   }
 
   @Test

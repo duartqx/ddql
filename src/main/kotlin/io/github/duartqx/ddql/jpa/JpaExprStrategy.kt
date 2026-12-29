@@ -29,7 +29,7 @@ import kotlin.reflect.jvm.jvmErasure
  * A bound value binds through the first of [converters] whose attribute type it is an instance of.
  * An `@Entity` binds as its `@Id` value, an enum as its name, and a collection element by element.
  *
- * Two strategies are equal when their naming strategies, their fallbacks, and the classes of their
+ * Two strategies are equal when their fallbacks and the classes of their naming strategies and
  * converters are equal.
  */
 public class JpaExprStrategy(
@@ -100,7 +100,6 @@ public class JpaExprStrategy(
     }
   }
 
-  @PublishedApi
   @JvmSynthetic
   internal fun readValue(property: KProperty1<*, *>, value: Any?): Any? {
     if (value == null) return null
@@ -114,18 +113,19 @@ public class JpaExprStrategy(
     }
   }
 
-  private val converterClasses: List<KClass<*>>
-    get() = attributeConverters.map { (_, converter) -> converter::class }
+  private val configuration: List<Any>
+    get() =
+        listOf(
+            columnNamingStrategy::class,
+            tableNamingStrategy::class,
+            fallback,
+            attributeConverters.map { (_, converter) -> converter::class },
+        )
 
   override fun equals(other: Any?): Boolean =
-      other is JpaExprStrategy &&
-          columnNamingStrategy == other.columnNamingStrategy &&
-          tableNamingStrategy == other.tableNamingStrategy &&
-          fallback == other.fallback &&
-          converterClasses == other.converterClasses
+      other is JpaExprStrategy && configuration == other.configuration
 
-  override fun hashCode(): Int =
-      listOf(columnNamingStrategy, tableNamingStrategy, fallback, converterClasses).hashCode()
+  override fun hashCode(): Int = configuration.hashCode()
 
   @JvmSynthetic
   internal fun columnName(property: KProperty1<*, *>): String {

@@ -156,7 +156,7 @@ val insert = stmt {
 }
 ```
 
-The strategy reads `@Table(name)` and `@Column(name)` when present. Otherwise it converts the class name to a pluralized snake_case table name and the property name to a snake_case column name. A property in a `values` call becomes its named parameter, such as `:created_at`. Pass a `TableNamingStrategy` or `ColumnNamingStrategy` to the constructor to change the conversion. `DdqlConfig.useStrategy` sets the global strategy once at startup, and a second call throws. `User::fullName.column` returns the column name and `User::class.table` returns the table name.
+The strategy reads `@Table(name)` and `@Column(name)` when present. Otherwise it converts the class name to a pluralized snake_case table name and the property name to a snake_case column name. A property in a `values` call becomes its named parameter, such as `:created_at`. Pass a `TableNamingStrategy` or `ColumnNamingStrategy` to the constructor to change the conversion. `DdqlConfig.useStrategy` sets the global strategy at startup. A later call with the same strategy keeps the first one, and a call with a different strategy throws. Two `JpaExprStrategy` instances are the same when their naming strategies and converters have the same classes. `User::fullName.column` returns the column name and `User::class.table` returns the table name.
 
 ## Java
 
