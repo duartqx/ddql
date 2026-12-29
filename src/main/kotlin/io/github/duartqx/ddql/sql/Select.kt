@@ -20,7 +20,7 @@ public open class Select(vararg columns: Any) : Statement {
 
   private var selection = columns.joinToString(", ") { Expr(it).toSelectString() }.ifEmpty { "*" }
   private var table: Expr? = null
-  private var whereClause = ""
+  private var condition: Expr? = null
   private var groupByClause = ""
   private var havingClause = ""
   private var limitClause = ""
@@ -61,7 +61,7 @@ public open class Select(vararg columns: Any) : Statement {
    * @return This query instance.
    */
   public fun where(expr: Any?): Select = apply {
-    whereClause = if (expr == null) "" else "where ${Expr(expr)}"
+    condition = expr?.let { Expr(it) }
   }
 
   /**
@@ -168,7 +168,11 @@ public open class Select(vararg columns: Any) : Statement {
    * @return The generated SQL query.
    * @throws IllegalStateException if two clauses cannot be combined.
    */
-  public override fun toStatementString(): String = buildList {
+  public override fun toStatementString(): String = toQuery().toStatementString()
+
+  /** Renders every clause into a query that keeps no reference to this builder. */
+  @JvmName("toQuery")
+  internal fun toQuery(): Query {
     check(limitClause.isEmpty() || fetch == null) { "limit cannot combine with fetch" }
     if (fetch is FetchClause.WithTies) {
       check(orderBys.isNotEmpty()) { "fetch with ties requires order by" }
@@ -183,24 +187,31 @@ public open class Select(vararg columns: Any) : Statement {
       "select cannot define two windows with the same name"
     }
 
-    add("select $selection")
-    if (table != null) add("from $table")
-    addAll(joins.map(JoinStatement::toJoinString))
-    add(whereClause)
-    add(groupByClause)
-    add(havingClause)
-    if (windows.isNotEmpty()) {
-      add("window " + windows.joinToString(", ", transform = NamedWindow::toDefinitionString))
+    val source = buildList {
+      add("select $selection")
+      if (table != null) add("from $table")
+      addAll(joins.map(JoinStatement::toJoinString))
+    }
+    val modifiers = buildList {
+      add(groupByClause)
+      add(havingClause)
+      if (windows.isNotEmpty()) {
+        add("window " + windows.joinToString(", ", transform = NamedWindow::toDefinitionString))
+      }
+
+      if (orderBys.isNotEmpty()) add(orderBys.toStatementString())
+      add(limitClause)
+      add(offsetClause)
+      fetch?.let { add(it.toStatementString()) }
+      lock?.let { add(it.toStatementString()) }
     }
 
-    if (orderBys.isNotEmpty()) add(orderBys.toStatementString())
-    add(limitClause)
-    add(offsetClause)
-    fetch?.let { add(it.toStatementString()) }
-    lock?.let { add(it.toStatementString()) }
+    return Query(
+        source.joinToString(" "),
+        condition,
+        modifiers.filter(String::isNotEmpty).joinToString("") { " $it" },
+    )
   }
-      .filter(String::isNotEmpty)
-      .joinToString(" ")
 
   public override fun toString(): String = toStatementString()
 }

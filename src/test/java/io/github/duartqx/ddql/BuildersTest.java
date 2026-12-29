@@ -15,6 +15,19 @@ class BuildersTest {
   }
 
   @Test
+  void addsAConditionToAFinishedQuery() {
+    Select select =
+        Ddql.select(s -> s.from("users").where(Predicates.eq("status")).limit(":limit"));
+    Statement base = select.toQuery();
+    select.where(Predicates.eq("name"));
+
+    assertStatementEquals(
+        "select * from users where ((status = :status) and (id = :id)) limit :limit",
+        Ddql.where(base, Predicates.eq("id")));
+    assertStatementEquals("select * from users where status = :status limit :limit", base);
+  }
+
+  @Test
   void selectsGivenColumns() {
     assertStatementEquals(
         "select id, name from users", Ddql.select(s -> s.from("users"), "id", "name"));

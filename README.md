@@ -67,6 +67,32 @@ Output:
 select * from users as u join posts as p on p.user_id = u.id where u.id = :uid
 ```
 
+### Static base queries
+
+`select { ... }` returns a finished query that never changes. Concurrent requests can share one query and add their own condition with `where`. The condition joins the condition of the base with `and`.
+
+```kotlin
+import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.sql.Eq.eq
+import io.github.duartqx.ddql.sql.where
+
+val openVisits = select {
+    from("visits")
+    where(eq("state"))
+    limit(":limit")
+}
+
+val sql = (openVisits where eq("zoo_id")).toStatementString()
+```
+
+Output:
+
+```sql
+select * from visits where ((state = :state) and (zoo_id = :zoo_id)) limit :limit
+```
+
+A `null` condition returns the base. In Java, `Select.toQuery()` returns the finished query and `Ddql.where(query, condition)` adds the condition. Build a static query after `DdqlConfig.useStrategy`.
+
 ### Common table expressions
 
 ```kotlin

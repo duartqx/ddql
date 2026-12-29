@@ -7,9 +7,13 @@ import io.github.duartqx.ddql.sql.Update
 
 public fun stmt(block: () -> Statement): String = block().toStatementString()
 
-public fun select(vararg columns: Any, block: (Select.() -> Unit)? = null): Statement {
-  return block?.let { Select(*columns).apply(it) } ?: Select(*columns)
-}
+/**
+ * Builds a finished query that never changes, so threads can share it.
+ *
+ * @throws IllegalStateException if two clauses of the block cannot be combined.
+ */
+public fun select(vararg columns: Any, block: (Select.() -> Unit)? = null): Statement =
+    Select(*columns).apply { block?.invoke(this) }.toQuery()
 
 public fun insert(block: Insert.() -> Unit): Statement = Insert().apply(block)
 
