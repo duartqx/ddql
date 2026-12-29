@@ -1,6 +1,7 @@
 package io.github.duartqx.ddql.jpa
 
 import io.github.duartqx.ddql.DdqlConfig
+import io.github.duartqx.ddql.e2e.zoo.zooConverters
 import io.github.duartqx.ddql.select
 import io.github.duartqx.ddql.sql.As.`as`
 import io.github.duartqx.ddql.sql.Eq.eq
@@ -14,7 +15,6 @@ import io.github.duartqx.ddql.sql.inner
 import io.github.duartqx.ddql.sql.lte
 import io.github.duartqx.ddql.sql.or
 import io.github.duartqx.ddql.stmt
-import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,16 +53,9 @@ private const val CONDITION =
         "and f.batched_at <= :end_batch_date)"
 
 class SpecQueryTest {
-  private val default = DdqlConfig.strategy
-
   @BeforeTest
   fun installJpaStrategy() {
-    DdqlConfig.strategy = JpaExprStrategy()
-  }
-
-  @AfterTest
-  fun restoreDefaultStrategy() {
-    DdqlConfig.strategy = default
+    DdqlConfig.useStrategy(JpaExprStrategy(converters = zooConverters))
   }
 
   @Test

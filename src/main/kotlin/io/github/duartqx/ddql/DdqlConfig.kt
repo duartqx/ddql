@@ -10,10 +10,9 @@ import io.github.duartqx.ddql.sql.ExprStrategy
  */
 public object DdqlConfig {
   @Volatile
-  @PublishedApi
   @get:JvmSynthetic
-  @set:JvmSynthetic
   internal var strategy: ExprStrategy = DefaultExprStrategy
+    private set
 
   /**
    * Sets the global strategy.
