@@ -17,6 +17,7 @@ public sealed class Join(public val target: Any) : JoinStatement {
   public var on: Expr
     get() = checkNotNull(onCondition) { "join requires on or using" }
     set(value) {
+      check(usingColumns == null) { "join cannot combine on and using" }
       onCondition = value
     }
 
@@ -27,7 +28,6 @@ public sealed class Join(public val target: Any) : JoinStatement {
    * @return This join instance.
    */
   public infix fun on(expr: Any): Join = apply {
-    check(usingColumns == null) { "join cannot combine on and using" }
     on = Expr(expr)
   }
 

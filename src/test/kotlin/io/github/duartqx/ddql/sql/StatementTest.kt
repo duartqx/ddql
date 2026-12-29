@@ -63,6 +63,7 @@ class StatementTest {
     assertFailsWith<IllegalStateException> { inner("users").toJoinString() }
     assertFailsWith<IllegalStateException> { inner("users").on("true").using("id") }
     assertFailsWith<IllegalStateException> { inner("users").using("id").on("true") }
+    assertFailsWith<IllegalStateException> { inner("users").using("id").on = Expr("true") }
   }
 
   @Test
