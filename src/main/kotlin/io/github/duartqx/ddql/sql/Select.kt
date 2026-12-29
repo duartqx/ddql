@@ -18,6 +18,7 @@ public open class Select(vararg columns: Any) : Statement {
     require(columns.drop(1).none { it is Distinct }) { "distinct must be the first column" }
   }
 
+  private val isDistinct = columns.firstOrNull() is Distinct
   private var selection = columns.joinToString(", ") { Expr(it).toSelectString() }.ifEmpty { "*" }
   private var table: Expr? = null
   private var whereClause = ""
@@ -29,6 +30,9 @@ public open class Select(vararg columns: Any) : Statement {
   private var lockClause = ""
   private var fetchesTies = false
   private var skipsLocked = false
+
+  internal val locksRows: Boolean
+    get() = lockClause.isNotEmpty()
 
   private val joins = mutableListOf<JoinStatement>()
   private val orderBys = mutableListOf<OrderStatement>()
@@ -178,6 +182,9 @@ public open class Select(vararg columns: Any) : Statement {
     }
     check(!fetchesTies || orderBys.isNotEmpty()) { "fetch with ties requires order by" }
     check(!fetchesTies || !skipsLocked) { "fetch with ties cannot combine with skip locked" }
+    check(!locksRows || (!isDistinct && groupByClause.isEmpty() && havingClause.isEmpty())) {
+      "row lock cannot combine with distinct, group by, or having"
+    }
 
     return buildList {
           add("select $selection")
@@ -426,14 +433,20 @@ internal constructor(
     offsetClause = "offset ${Expr(count)}"
   }
 
-  override fun toStatementString(): String = buildList {
-    add("(${left.toStatementString()}) $operator (${right.toStatementString()})")
-    if (orderBys.isNotEmpty()) add(orderBys.toStatementString())
-    add(limitClause)
-    add(offsetClause)
+  override fun toStatementString(): String {
+    check(listOf(left, right).none { it is Select && it.locksRows }) {
+      "a branch of a set operation cannot lock rows"
+    }
+
+    return buildList {
+          add("(${left.toStatementString()}) $operator (${right.toStatementString()})")
+          if (orderBys.isNotEmpty()) add(orderBys.toStatementString())
+          add(limitClause)
+          add(offsetClause)
+        }
+        .filter(String::isNotEmpty)
+        .joinToString(" ")
   }
-      .filter(String::isNotEmpty)
-      .joinToString(" ")
 
   override fun toString(): String = toStatementString()
 }

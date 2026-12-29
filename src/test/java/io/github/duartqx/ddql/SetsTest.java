@@ -1,6 +1,7 @@
 package io.github.duartqx.ddql;
 
 import static io.github.duartqx.ddql.fixtures.StatementAssertions.assertStatementEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
@@ -48,5 +49,13 @@ class SetsTest {
     assertStatementEquals(
         "(select id from users) union all (select id from admins) limit 10 offset 5",
         users().unionAll(admins()).limit(10).offset(5));
+  }
+
+  @Test
+  void rejectsABranchThatLocksRows() {
+    Select locked = users().lock(Locks.forUpdate());
+
+    assertThrows(IllegalStateException.class, () -> locked.union(admins()).toStatementString());
+    assertThrows(IllegalStateException.class, () -> admins().union(locked).toStatementString());
   }
 }

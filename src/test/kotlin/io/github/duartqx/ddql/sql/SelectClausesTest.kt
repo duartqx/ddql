@@ -6,6 +6,28 @@ import kotlin.test.assertFailsWith
 
 class SelectClausesTest {
   @Test
+  fun `row lock rejects distinct group by and having`() {
+    assertFailsWith<IllegalStateException> {
+      select(distinct("name")) { from("users").lock(forUpdate()) }.toStatementString()
+    }
+    assertFailsWith<IllegalStateException> {
+      select("name") { from("users").groupBy("name").lock(forShare()) }.toStatementString()
+    }
+    assertFailsWith<IllegalStateException> {
+      select("1") { from("users").having("true").lock(forShare()) }.toStatementString()
+    }
+  }
+
+  @Test
+  fun `set operation rejects a branch that locks rows`() {
+    val users = select("id") { from("users") }
+    val locked = select("id") { from("users").lock(forUpdate()) }
+
+    assertFailsWith<IllegalStateException> { (locked union users).toStatementString() }
+    assertFailsWith<IllegalStateException> { (users except locked).toStatementString() }
+  }
+
+  @Test
   fun `distinct must be the first column`() {
     assertFailsWith<IllegalArgumentException> { select("id", distinct("name")) }
     assertFailsWith<IllegalArgumentException> { select("id", distinct("name") on "name") }

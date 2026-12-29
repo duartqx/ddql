@@ -83,27 +83,36 @@ public final class Select implements Statement {
   }
 
   public SetOperation union(Statement statement) {
-    return new SetOperation(io.github.duartqx.ddql.sql.SelectKt.union(delegate, statement));
+    return new SetOperation(io.github.duartqx.ddql.sql.SelectKt.union(delegate, branch(statement)));
   }
 
   public SetOperation unionAll(Statement statement) {
-    return new SetOperation(io.github.duartqx.ddql.sql.SelectKt.unionAll(delegate, statement));
+    return new SetOperation(
+        io.github.duartqx.ddql.sql.SelectKt.unionAll(delegate, branch(statement)));
   }
 
   public SetOperation intersect(Statement statement) {
-    return new SetOperation(io.github.duartqx.ddql.sql.SelectKt.intersect(delegate, statement));
+    return new SetOperation(
+        io.github.duartqx.ddql.sql.SelectKt.intersect(delegate, branch(statement)));
   }
 
   public SetOperation intersectAll(Statement statement) {
-    return new SetOperation(io.github.duartqx.ddql.sql.SelectKt.intersectAll(delegate, statement));
+    return new SetOperation(
+        io.github.duartqx.ddql.sql.SelectKt.intersectAll(delegate, branch(statement)));
   }
 
   public SetOperation except(Statement statement) {
-    return new SetOperation(io.github.duartqx.ddql.sql.SelectKt.except(delegate, statement));
+    return new SetOperation(
+        io.github.duartqx.ddql.sql.SelectKt.except(delegate, branch(statement)));
   }
 
   public SetOperation exceptAll(Statement statement) {
-    return new SetOperation(io.github.duartqx.ddql.sql.SelectKt.exceptAll(delegate, statement));
+    return new SetOperation(
+        io.github.duartqx.ddql.sql.SelectKt.exceptAll(delegate, branch(statement)));
+  }
+
+  private static Statement branch(Statement statement) {
+    return statement instanceof Select select ? select.delegate : statement;
   }
 
   @Override
