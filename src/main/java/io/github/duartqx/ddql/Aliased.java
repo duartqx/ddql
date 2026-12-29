@@ -1,5 +1,6 @@
 package io.github.duartqx.ddql;
 
+import io.github.duartqx.ddql.sql.Distinct;
 import io.github.duartqx.ddql.sql.Expr;
 
 public final class Aliased {
@@ -13,7 +14,8 @@ public final class Aliased {
 
   public String toStatementString() {
     String rendered = new Expr(target).toStatementString();
-    String source = target instanceof Statement ? "(" + rendered + ")" : rendered;
+    boolean isGrouped = target instanceof Statement && !(target instanceof Distinct);
+    String source = isGrouped ? "(" + rendered + ")" : rendered;
 
     return source + " as " + new Expr(alias).toStatementString();
   }

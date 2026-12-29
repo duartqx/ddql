@@ -14,12 +14,16 @@ import io.github.duartqx.ddql.Statement
  * ordering.
  */
 public open class Select(vararg columns: Any) : Statement {
+  private val selected = columns.map { Expr(it) }
+
   init {
-    require(columns.drop(1).none { it is Distinct }) { "distinct must be the first column" }
+    require(selected.drop(1).none { it.startsWith("distinct ") }) {
+      "distinct must be the first column"
+    }
   }
 
-  private val isDistinct = columns.firstOrNull() is Distinct
-  private var selection = columns.joinToString(", ") { Expr(it).toSelectString() }.ifEmpty { "*" }
+  private val isDistinct = selected.firstOrNull()?.startsWith("distinct ") == true
+  private var selection = selected.joinToString(", ") { it.toSelectString() }.ifEmpty { "*" }
   private var table: Expr? = null
   private var whereClause = ""
   private var groupByClause = ""

@@ -1,6 +1,8 @@
 package io.github.duartqx.ddql.sql
 
+import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.select
+import io.github.duartqx.ddql.sql.As.`as`
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
@@ -9,6 +11,9 @@ class SelectClausesTest {
   fun `row lock rejects distinct group by and having`() {
     assertFailsWith<IllegalStateException> {
       select(distinct("name")) { from("users").lock(forUpdate()) }.toStatementString()
+    }
+    assertFailsWith<IllegalStateException> {
+      select(distinct("name") `as` "n") { from("users").lock(forUpdate()) }.toStatementString()
     }
     assertFailsWith<IllegalStateException> {
       select("name") { from("users").groupBy("name").lock(forShare()) }.toStatementString()
@@ -31,6 +36,16 @@ class SelectClausesTest {
   fun `distinct must be the first column`() {
     assertFailsWith<IllegalArgumentException> { select("id", distinct("name")) }
     assertFailsWith<IllegalArgumentException> { select("id", distinct("name") on "name") }
+    assertFailsWith<IllegalArgumentException> { select("id", distinct("name") `as` "n") }
+  }
+
+  @Test
+  fun `aliased distinct renders without parentheses`() {
+    assertStatementEquals("select distinct name as n", select(distinct("name") `as` "n"))
+    assertStatementEquals(
+        "select distinct on (id) name as n",
+        select(distinct("name") on "id" `as` "n"),
+    )
   }
 
   @Test
