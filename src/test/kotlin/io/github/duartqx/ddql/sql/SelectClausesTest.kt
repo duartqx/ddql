@@ -1,5 +1,6 @@
 package io.github.duartqx.ddql.sql
 
+import io.github.duartqx.ddql.Statement
 import io.github.duartqx.ddql.fixtures.assertStatementEquals
 import io.github.duartqx.ddql.select
 import io.github.duartqx.ddql.sql.As.`as`
@@ -11,19 +12,21 @@ class SelectClausesTest {
 
   @Test
   fun `select rejects clauses that cannot be combined`() {
-    listOf(
-            select { limit(10).fetch(first(5).only()) },
-            select { fetch(first(5).withTies()) },
-            select {
-              orderBy { asc("id") }.fetch(first(5).withTies()).lock(forUpdate().skipLocked())
+    listOf<() -> Statement>(
+            { select { limit(10).fetch(first(5).only()) } },
+            { select { fetch(first(5).withTies()) } },
+            {
+              select {
+                orderBy { asc("id") }.fetch(first(5).withTies()).lock(forUpdate().skipLocked())
+              }
             },
-            select(distinct("name")) { lock(forUpdate()) },
-            select(distinct("name") `as` "n") { lock(forUpdate()) },
-            select("name") { groupBy("name").lock(forShare()) },
-            select("1") { having("true").lock(forShare()) },
-            select { window("w") { partitionBy("id") }.window("w") { partitionBy("name") } },
+            { select(distinct("name")) { lock(forUpdate()) } },
+            { select(distinct("name") `as` "n") { lock(forUpdate()) } },
+            { select("name") { groupBy("name").lock(forShare()) } },
+            { select("1") { having("true").lock(forShare()) } },
+            { select { window("w") { partitionBy("id") }.window("w") { partitionBy("name") } } },
         )
-        .forEach { assertFailsWith<IllegalStateException> { it.toStatementString() } }
+        .forEach { build -> assertFailsWith<IllegalStateException> { build() } }
   }
 
   @Test
@@ -53,8 +56,9 @@ class SelectClausesTest {
 
   @Test
   fun `order by requires an ordering expression`() {
-    listOf(select { orderBy {} }, (users union users).orderBy {}).forEach {
-      assertFailsWith<IllegalArgumentException> { it.toStatementString() }
+    assertFailsWith<IllegalArgumentException> { select { orderBy {} } }
+    assertFailsWith<IllegalArgumentException> {
+      (users union users).orderBy {}.toStatementString()
     }
   }
 }

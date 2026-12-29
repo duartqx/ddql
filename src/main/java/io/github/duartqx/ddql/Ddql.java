@@ -9,6 +9,7 @@ import io.github.duartqx.ddql.sql.GroupingExpression;
 import io.github.duartqx.ddql.sql.Lateral;
 import io.github.duartqx.ddql.sql.NamedWindow;
 import io.github.duartqx.ddql.sql.Over;
+import io.github.duartqx.ddql.sql.QueryKt;
 import io.github.duartqx.ddql.sql.SelectKt;
 import io.github.duartqx.ddql.sql.Table;
 import io.github.duartqx.ddql.sql.WindowKt;
@@ -38,6 +39,11 @@ public final class Ddql {
 
   public static Select select(Consumer<Select> block, Object... columns) {
     return configure(select(columns), block);
+  }
+
+  /** Returns a new query that adds the condition to a query from Select.toQuery. */
+  public static Statement where(Statement query, Object condition) {
+    return QueryKt.where(query, condition);
   }
 
   public static Insert insert() {

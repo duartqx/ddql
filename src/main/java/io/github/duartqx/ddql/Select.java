@@ -106,6 +106,11 @@ public final class Select implements Statement {
     return new SetOperation(io.github.duartqx.ddql.sql.SelectKt.exceptAll(delegate, statement));
   }
 
+  /** Returns the finished query, which never changes and takes conditions through Ddql.where. */
+  public Statement toQuery() {
+    return delegate.toQuery();
+  }
+
   @Override
   public String toStatementString() {
     return delegate.toStatementString();
