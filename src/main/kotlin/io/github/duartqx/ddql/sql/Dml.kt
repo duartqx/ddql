@@ -189,7 +189,8 @@ public class Values : Statement {
   }
 
   override fun toStatementString(): String {
-    require(rows.isNotEmpty()) { "Values must not be empty" }
+    require(rows.isNotEmpty() && rows.none { it.isEmpty() }) { "Values must not be empty" }
+    require(rows.all { it.size == rows.first().size }) { "Values rows must have the same length" }
     val formatted =
         rows.joinToString(separator = ", ") {
           it.joinToString(separator = ", ", prefix = "(", postfix = ")")
