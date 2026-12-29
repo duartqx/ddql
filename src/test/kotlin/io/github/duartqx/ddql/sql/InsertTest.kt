@@ -409,7 +409,7 @@ class InsertTest {
   }
 
   @Test
-  fun `insert rejects a conflict update or select without a target`() {
+  fun `insert rejects a conflict action without its required clauses`() {
     assertFailsWith<IllegalStateException> {
       insert {
         into("users")
@@ -427,10 +427,6 @@ class InsertTest {
       }
           .toStatementString()
     }
-  }
-
-  @Test
-  fun `insert rejects a conflict select without returning`() {
     assertFailsWith<IllegalStateException> {
       insert {
         into("users")
